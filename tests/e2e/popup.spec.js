@@ -1333,7 +1333,11 @@ test.describe('언어 (⚙ 설정 → 한국어 / English)', () => {
     await expect(popup.locator('#confirm-text')).toHaveText("Delete the 'Tech' list?");
     await expect(popup.locator('#confirm-ok-btn')).toHaveText('Delete');
     await expect(popup.locator('#confirm-cancel-btn')).toHaveText('Cancel');
-    await popup.click('#confirm-cancel-btn');
+    // 키보드로 취소: 시트가 새 언어로 다시 그려졌어도 포커스는 [Delete list] 버튼(새로 그린 것)으로 돌아감
+    await popup.keyboard.press('Escape');
+    await expect(popup.locator('#confirm-box')).toBeHidden();
+    await expect(popup.locator('#sheet-delete-btn')).toHaveText('Delete list');
+    await expect(popup.locator('#sheet-delete-btn')).toBeFocused();
     expect(Object.keys(await getLists(serviceWorker)).sort()).toEqual(['News', 'Tech']);
     // 다음 확인 상자는 그 상자의 버튼 글자로
     await popup.click('#sheet-delete-btn');

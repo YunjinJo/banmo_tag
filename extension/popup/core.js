@@ -170,9 +170,11 @@ function setupConfirmBox() {
   byId('sync-status')?.addEventListener('click', hideSyncStatus);
 }
 
-// 아직 화면에 있고 누를 수 있는 요소면 포커스를 돌려줌
+// 아직 화면에 있고 누를 수 있는 요소면 포커스를 돌려줌.
+// 확인 상자가 떠 있는 동안 그 요소가 다시 그려졌으면(언어를 바꿔 시트를 다시 그림 등) 같은 id 의 새 요소로
 function restoreFocus(el) {
-  if (el && el.isConnected && typeof el.focus === 'function' && !el.closest('[inert], [hidden]')) el.focus();
+  const target = el && !el.isConnected && el.id ? byId(el.id) : el;
+  if (target && target.isConnected && typeof target.focus === 'function' && !target.closest('[inert], [hidden]')) target.focus();
 }
 
 // 확인 상자·시트가 떠 있는 동안 뒤 화면은 키보드·마우스로 건드릴 수 없게 (inert)

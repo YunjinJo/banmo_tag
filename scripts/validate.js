@@ -230,7 +230,8 @@ check('content script 최상위 선언 (function · var 만)', () => {
 
 // 6-2. 화면 문구 키: popup.html 의 data-i18n* 속성과 확장 프로그램 코드에 적힌 문구 키가 shared/i18n.js 사전에 모두 있는지.
 //   사전에 없는 키는 화면에 키 글자 그대로("err.notXTab") 나오므로 여기서 막음.
-//   코드에서는 "사전에 있는 이름공간(err, sync, …)으로 시작하는 'a.b' 모양의 글자"를 키로 보고 확인 (파일 이름 같은 글자는 제외)
+//   코드에서는 'a.b' 모양의 글자(소문자로 시작, 점으로 이은 단어)를 모두 키로 보고 확인 — 앞부분을 틀린 키('sycn.collecting')도 잡음.
+//   키가 아닌 것은 제외: 파일 이름('popup.html'), 선택자 속성 값('[data-testid="card.wrapper"]' 처럼 = 바로 뒤)
 //   언어마다 키·{이름}이 같은지는 단위 테스트(tests/unit/i18n.test.js)가 확인
 check('화면 문구 키 (shared/i18n.js 사전)', () => {
   const vm = require('vm');
@@ -250,14 +251,13 @@ check('화면 문구 키 (shared/i18n.js 사전)', () => {
   const html = read('extension/popup.html').replace(/<!--[\s\S]*?-->/g, '');
   for (const m of html.matchAll(/\bdata-i18n(?:-rich|-title|-aria-label|-placeholder)?="([^"]*)"/g)) missing(m[1], 'extension/popup.html');
 
-  const namespaces = new Set(Object.keys(messages[languages[0]] || {}).map(k => k.split('.')[0]));
   const jsFiles = fs.readdirSync(extDir, { recursive: true }).map(f => String(f).split(path.sep).join('/'))
     .filter(f => f.endsWith('.js') && f !== 'shared/i18n.js');
   for (const f of jsFiles) {
     const src = read('extension/' + f).replace(/^\s*\/\/.*$/gm, '');
     for (const m of src.matchAll(/(['"`])([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)\1/g)) {
       const key = m[2];
-      if (!namespaces.has(key.split('.')[0]) || /\.(js|css|html|json|png)$/.test(key)) continue;
+      if (/\.(js|css|html|json|png)$/.test(key) || src[m.index - 1] === '=') continue;
       missing(key, 'extension/' + f);
     }
   }
