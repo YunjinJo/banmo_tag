@@ -25,14 +25,14 @@ function setupManualAdd() {
     const listName = rawName ? cleanListName(rawName) : '';
     const nameError = getManualListNameError(listName);
     if (nameError) {
-      showSyncStatus(t(nameError), true);
+      showSyncStatus(() => t(nameError), true);
       nameInput.focus();
       return;
     }
 
     const handles = parseHandles(membersInput.value);
     if (handles.length === 0) {
-      showSyncStatus(t('manual.badHandles'), true);
+      showSyncStatus(() => t('manual.badHandles'), true);
       membersInput.focus();
       return;
     }
@@ -44,7 +44,7 @@ function setupManualAdd() {
     });
     if (!saved || !outcome) return;
 
-    showSyncStatus(t(outcome.created ? 'manual.created' : 'manual.merged', { name: listName, count: outcome.total }), false);
+    showSyncStatus(() => t(outcome.created ? 'manual.created' : 'manual.merged', { name: listName, count: outcome.total }), false);
     nameInput.value = '';
     membersInput.value = '';
     setFormOpen(false);

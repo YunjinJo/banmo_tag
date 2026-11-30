@@ -179,9 +179,9 @@ function clearPriorityDropMarks() {
 // [이름순으로 되돌리기]: 직접 정한 배지 순서를 지움
 async function resetPriority() {
   if (!hasCustomPriority(renderedLists)) return;
-  if (!await askConfirm(t('priority.resetConfirm'), t('priority.resetOk'))) return;
+  if (!await askConfirm(() => t('priority.resetConfirm'), 'priority.resetOk')) return;
   const ok = await updateLists(l => clearListPriority(l) > 0);
-  if (ok) showSyncStatus(t('priority.resetDone'), false);
+  if (ok) showSyncStatus(() => t('priority.resetDone'), false);
 }
 
 // ==========================================
@@ -248,7 +248,7 @@ function saveDisplaySettings(patch) {
   displaySettings = normalizeDisplaySettings(patch ? { ...displaySettings, ...patch } : null);
   applyDisplaySettingsUI();
   chrome.storage.local.set({ displaySettings }).catch((err) => {
-    showSyncStatus(t('display.saveFailed'), true);
+    showSyncStatus(() => t('display.saveFailed'), true);
     console.error(err);
   });
 }

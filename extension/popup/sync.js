@@ -28,7 +28,7 @@ async function setupPermissionCheck() {
     } catch (err) {
       console.error('[banmo_tag] 권한 요청 실패:', err);
     }
-    showSyncStatus(t(granted ? 'perm.granted' : 'perm.denied'), !granted);
+    showSyncStatus(() => t(granted ? 'perm.granted' : 'perm.denied'), !granted);
     refresh();
   });
 
@@ -126,15 +126,18 @@ function setupSyncButtons() {
 
 // [현재 탭에서 가져오기]: 현재 화면의 멤버를 저장
 async function syncCurrentTab() {
-  showSyncStatus(t('sync.collecting'), false);
+  showSyncStatus(() => t('sync.collecting'), false);
   const response = await requestFromActiveTab({ action: 'scrapeNow' });
   if (response.error) {
-    showSyncStatus(t(response.error), true);
+    showSyncStatus(() => t(response.error), true);
   } else if (response.success) {
-    const detail = response.added > 0 ? t('sync.added', { count: response.added }) : t('sync.noNew');
-    showSyncStatus(t('sync.result', { name: response.listName, count: response.count, detail }), false);
+    // 괄호 안 글자(detail)도 함수 안에서 만들어야 언어를 바꿀 때 같이 바뀜
+    showSyncStatus(() => {
+      const detail = response.added > 0 ? t('sync.added', { count: response.added }) : t('sync.noNew');
+      return t('sync.result', { name: response.listName, count: response.count, detail });
+    }, false);
   } else {
-    showSyncStatus(t(response.message || 'sync.noMembersFound'), true);
+    showSyncStatus(() => t(response.message || 'sync.noMembersFound'), true);
   }
 }
 
@@ -165,10 +168,10 @@ async function onAutoScanClick() {
   }
   scanBtn.disabled = true;
   try {
-    showSyncStatus(t('scan.starting'), false, true);
+    showSyncStatus(() => t('scan.starting'), false, true);
     const response = await requestFromActiveTab({ action: 'autoScanStart' });
     if (response.error || !response.success) {
-      showSyncStatus(t(response.error || response.message || 'scan.startFailed'), true);
+      showSyncStatus(() => t(response.error || response.message || 'scan.startFailed'), true);
       return;
     }
   } finally {
@@ -198,7 +201,9 @@ async function pollAutoScan() {
     for (;;) {
       status = await requestFromActiveTab({ action: 'autoScanStatus' });
       if (status.error || !status.success || status.state !== 'running') break;
-      showSyncStatus(t('scan.progress', { name: status.listName, count: status.seenCount }), false, true);
+      // status 는 다음 확인 때 바뀌므로 지금 값을 붙잡아 둠 (언어를 바꿔 다시 그릴 때도 이 값)
+      const progress = { name: status.listName, count: status.seenCount };
+      showSyncStatus(() => t('scan.progress', progress), false, true);
       await new Promise(resolve => setTimeout(resolve, AUTO_SCAN_POLL_MS));
     }
   } finally {
@@ -212,16 +217,16 @@ async function pollAutoScan() {
 // 보여 준 뒤 X 탭에 알려서 다음에 팝업을 열 때 또 보여 주지 않음 (확인 상자에 답하기 전에 팝업이 닫히면 다음에 다시 보여 줌)
 async function showAutoScanResult(status) {
   if (status.error) {
-    showSyncStatus(t(status.error), true);
+    showSyncStatus(() => t(status.error), true);
     return;
   }
   if (status.state === 'done') {
     await replaceSyncCurrentTab({ afterScan: true });
   } else if (status.state === 'idle') {
-    showSyncStatus(t('scan.stoppedRetry'), true);
+    showSyncStatus(() => t('scan.stoppedRetry'), true);
     return;
   } else {
-    showSyncStatus(t(status.message || 'scan.stopped'), status.state === 'failed');
+    showSyncStatus(() => t(status.message || 'scan.stopped'), status.state === 'failed');
   }
   await requestFromActiveTab({ action: 'autoScanReported' });
 }
@@ -231,22 +236,22 @@ async function showAutoScanResult(status) {
 async function replaceSyncCurrentTab({ afterScan = false } = {}) {
   const preview = await requestFromActiveTab({ action: 'replacePreview' });
   if (preview.error || !preview.success) {
-    showSyncStatus(t(preview.error || preview.message || 'replace.prepareFailed'), true);
+    showSyncStatus(() => t(preview.error || preview.message || 'replace.prepareFailed'), true);
     return;
   }
   if (preview.removed.length === 0 && preview.added === 0) {
-    showSyncStatus(t(afterScan ? 'replace.upToDateAfterScan' : 'replace.upToDate', { name: preview.listName, count: preview.seenCount }), false);
+    showSyncStatus(() => t(afterScan ? 'replace.upToDateAfterScan' : 'replace.upToDate', { name: preview.listName, count: preview.seenCount }), false);
     return;
   }
   if (afterScan) hideSyncStatus();
-  if (!await askConfirm(buildReplaceConfirmText(preview, afterScan), t('replace.confirmOk'))) return;
+  if (!await askConfirm(() => buildReplaceConfirmText(preview, afterScan), 'replace.confirmOk')) return;
 
   const saved = await requestFromActiveTab({ action: 'replaceNow' });
   if (saved.error || !saved.success) {
-    showSyncStatus(t(saved.error || saved.message || 'replace.failed'), true);
+    showSyncStatus(() => t(saved.error || saved.message || 'replace.failed'), true);
     return;
   }
-  showSyncStatus(t('replace.done', { name: saved.listName, count: saved.count, added: saved.added, removed: saved.removedCount }), false);
+  showSyncStatus(() => t('replace.done', { name: saved.listName, count: saved.count, added: saved.added, removed: saved.removedCount }), false);
 }
 
 // 교체 확인 문구 (삭제될 핸들 일부를 보여 주고, 절반 이상 삭제되면 강하게 경고)

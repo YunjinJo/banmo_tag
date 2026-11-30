@@ -148,7 +148,7 @@ function createNameNote(name, list) {
       delete l[name].customName;
     });
     if (!saved) return;
-    showSyncStatus(t('sheet.followX.title'), false);
+    showSyncStatus(() => t('sheet.followX.title'), false);
     byId('sheet-name-input')?.focus();
   });
   note.append(makeElement('p', 'hint-line', t('sheet.customNameNote')), followBtn);
@@ -166,7 +166,7 @@ async function renameSheetList(name, rawValue) {
   });
   if (!outcome) return; // 저장소를 읽지 못함 (updateLists 가 이미 알림)
   if (!outcome.success) {
-    showSyncStatus(t(outcome.message, outcome), true);
+    showSyncStatus(() => t(outcome.message, outcome), true);
     byId('sheet-name-input')?.focus();
     return;
   }
@@ -177,7 +177,7 @@ async function renameSheetList(name, rawValue) {
 
   sheetRenameOpen = false;
   renderSheet();
-  showSyncStatus(t('sheet.renamed', { name: outcome.name }), false);
+  showSyncStatus(() => t('sheet.renamed', { name: outcome.name }), false);
   byId('sheet-rename-toggle-btn')?.focus();
 }
 
@@ -343,7 +343,7 @@ function createSheetFooter(name, list) {
   deleteBtn.id = 'sheet-delete-btn';
   deleteBtn.setAttribute('aria-label', t('sheet.deleteLabel', { name }));
   deleteBtn.addEventListener('click', async () => {
-    if (!await askConfirm(t('sheet.deleteConfirm', { name }), t('sheet.deleteOk'))) return;
+    if (!await askConfirm(() => t('sheet.deleteConfirm', { name }), 'sheet.deleteOk')) return;
     updateLists((l) => { if (!l[name]) return false; delete l[name]; });
   });
 
@@ -379,18 +379,18 @@ function createMemberChip(listName, member, index) {
 
 // 한 리스트의 글자 스타일을 모든 리스트에 적용: 공통 설정을 그 스타일로 바꾸고 모든 개별 스타일을 지움
 async function applyListStyleToAll(name, effective) {
-  if (!await askConfirm(t('sheet.applyAllConfirm', { name }), t('badge.applyAllOk'))) return;
+  if (!await askConfirm(() => t('sheet.applyAllConfirm', { name }), 'badge.applyAllOk')) return;
 
   badgeSettings = { textColor: effective.textColor, fontSize: effective.fontSize, fontFamily: effective.fontFamily };
   try {
     await chrome.storage.local.set({ badgeSettings });
   } catch {
-    showSyncStatus(t('badge.saveFailed'), true);
+    showSyncStatus(() => t('badge.saveFailed'), true);
     return;
   }
   applyBadgeSettingsUI();
   const ok = await updateLists((l) => {
     clearAllListStyles(l);
   });
-  if (ok) showSyncStatus(t('sheet.appliedAll', { name }), false);
+  if (ok) showSyncStatus(() => t('sheet.appliedAll', { name }), false);
 }

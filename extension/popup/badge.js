@@ -44,14 +44,14 @@ async function applyCommonStyleToAll() {
   const result = await chrome.storage.local.get(['lists']);
   const count = countListsWithStyle(result.lists || {});
   if (count === 0) {
-    showSyncStatus(t('badge.alreadyCommon'), false);
+    showSyncStatus(() => t('badge.alreadyCommon'), false);
     return;
   }
-  if (!await askConfirm(t('badge.applyAllConfirm', { count }), t('badge.applyAllOk'))) return;
+  if (!await askConfirm(() => t('badge.applyAllConfirm', { count }), 'badge.applyAllOk')) return;
   const ok = await updateLists((l) => {
     clearAllListStyles(l);
   });
-  if (ok) showSyncStatus(t('badge.appliedAll', { count }), false);
+  if (ok) showSyncStatus(() => t('badge.appliedAll', { count }), false);
 }
 
 async function loadBadgeSettings() {
@@ -63,7 +63,7 @@ async function loadBadgeSettings() {
 // 컬러 피커는 드래그하는 동안 input 이벤트가 계속 일어나므로 묶어서 저장
 const saveBadgeSettings = debounce(() => {
   chrome.storage.local.set({ badgeSettings }).catch((err) => {
-    showSyncStatus(t('badge.saveFailed'), true);
+    showSyncStatus(() => t('badge.saveFailed'), true);
     console.error(err);
   });
 }, 150);

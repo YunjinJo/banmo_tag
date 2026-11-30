@@ -9,11 +9,11 @@ function setupBackupRestore() {
 
 function setupResetButton() {
   byId('reset-btn')?.addEventListener('click', async () => {
-    if (!await askConfirm(t('backup.resetConfirm'), t('backup.resetOk'))) return;
+    if (!await askConfirm(() => t('backup.resetConfirm'), 'backup.resetOk')) return;
     const ok = await updateLists((lists) => {
       Object.keys(lists).forEach(k => delete lists[k]);
     });
-    if (ok) showSyncStatus(t('backup.resetDone'), false);
+    if (ok) showSyncStatus(() => t('backup.resetDone'), false);
   });
 }
 
@@ -66,12 +66,12 @@ function readBackupFile(file) {
       parsed = null;
     }
     if (!parsed) {
-      showSyncStatus(t('backup.badFile'), true);
+      showSyncStatus(() => t('backup.badFile'), true);
       return;
     }
     const count = Object.keys(parsed.lists).length;
     if (count === 0 && !parsed.badgeSettings && !parsed.displaySettings) {
-      showSyncStatus(t('backup.empty'), true);
+      showSyncStatus(() => t('backup.empty'), true);
       return;
     }
     openImportChoice(parsed, count);
@@ -84,7 +84,8 @@ function openImportChoice(parsed, count) {
   const choiceText = byId('import-choice-text');
   if (choiceText) {
     const withSettings = !!(parsed.badgeSettings || parsed.displaySettings);
-    choiceText.textContent = t(withSettings ? 'import.choiceWithSettings' : 'import.choice', { count });
+    // 키와 값을 적어 두어, 열려 있는 동안 언어를 바꿔도 리스트 수 · 설정 포함 안내가 새 언어로 남음
+    setText(choiceText, withSettings ? 'import.choiceWithSettings' : 'import.choice', { count });
   }
   const choiceEl = byId('import-choice');
   if (choiceEl) choiceEl.style.display = 'flex';
@@ -108,7 +109,7 @@ async function mergeImport() {
   const ok = await updateLists((lists) => {
     mergeImportedLists(lists, data.lists);
   });
-  if (ok) showSyncStatus(t('import.merged'), false);
+  if (ok) showSyncStatus(() => t('import.merged'), false);
 }
 
 // [덮어쓰기]: 리스트를 파일 내용으로 바꾸고, 파일에 배지 글자 스타일·표시 설정이 있으면 그것도 복원
@@ -116,7 +117,7 @@ async function replaceImport() {
   const data = pendingImport;
   closeImportChoice();
   if (!data) return;
-  if (!await askConfirm(t('import.replaceConfirm'), t('import.replace'))) return;
+  if (!await askConfirm(() => t('import.replaceConfirm'), 'import.replace')) return;
 
   const ok = await updateLists((lists) => {
     Object.keys(lists).forEach(k => delete lists[k]);
@@ -131,7 +132,7 @@ async function replaceImport() {
     try {
       await chrome.storage.local.set(settings);
     } catch {
-      showSyncStatus(t('import.settingsFailed'), true);
+      showSyncStatus(() => t('import.settingsFailed'), true);
       return;
     }
     if (data.badgeSettings) {
@@ -143,5 +144,5 @@ async function replaceImport() {
       applyDisplaySettingsUI();
     }
   }
-  showSyncStatus(t(Object.keys(settings).length > 0 ? 'import.replacedWithSettings' : 'import.replaced'), false);
+  showSyncStatus(() => t(Object.keys(settings).length > 0 ? 'import.replacedWithSettings' : 'import.replaced'), false);
 }

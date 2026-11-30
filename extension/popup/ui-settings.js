@@ -26,7 +26,7 @@ function readCachedLanguage() {
 }
 
 // 화면 글자를 지금 언어로: HTML 의 data-i18n* 요소, 문서 언어·제목, 언어 선택.
-// 첫 적용이 아니면 코드가 그리는 부분(리스트 표 · 시트 · [설정] 미리보기 · 폰트 목록 · 구조 경고)도 다시 그림
+// 첫 적용이 아니면 코드가 그리는 부분(리스트 표 · 시트 · [설정] 미리보기 · 폰트 목록 · 구조 경고)과 떠 있는 안내 · 확인 상자도 다시 씀
 function applyLanguage() {
   const lang = uiSettings.language;
   if (lang === appliedLanguage) return;
@@ -48,6 +48,7 @@ function applyLanguage() {
   refillFontOptions();
   if (listsRendered) renderLists(renderedLists);
   renderHealthWarning(lastStructureHealth);
+  retranslateOpenMessages();
 }
 
 async function loadUiSettings() {
@@ -70,7 +71,7 @@ function saveUiSetting(key, value) {
   applyUiSettingsUI();
   if (key === 'listSort') renderLists(renderedLists);
   chrome.storage.local.set({ uiSettings }).catch((err) => {
-    showSyncStatus(t('ui.saveFailed'), true);
+    showSyncStatus(() => t('ui.saveFailed'), true);
     console.error(err);
   });
 }

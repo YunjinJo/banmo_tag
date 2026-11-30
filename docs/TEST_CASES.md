@@ -131,7 +131,7 @@ npm run test:report -- --firefox --write    # 결과를 docs/TEST_RESULTS.md 맨
 | U-47 | `ui.test.js` | 팝업 화면 설정 · 리스트 정렬 · 멤버 요약 · 빠른 선택 색 | 7 |
 | U-48 | `symbols.test.js` | 공통 코드(shared/*.js) 심볼 무결성 검증 | 1 |
 
-### E2E 테스트 (`tests/e2e/`, Playwright · 실제 확장 프로그램, 86건)
+### E2E 테스트 (`tests/e2e/`, Playwright · 실제 확장 프로그램, 87건)
 
 x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니다. 실제 X 서버나 로그인은 쓰지 않습니다.
 
@@ -173,7 +173,7 @@ x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니
 | C-32 | X 화면 구조 변화 감지 | 타임라인에 data-testid="tweet" 이 없으면 경고 기록 |
 | C-33 | X 화면 구조 변화 감지 | 정상 타임라인에서는 아무것도 기록하지 않음 |
 
-#### 팝업 (`popup.spec.js`, 52건)
+#### 팝업 (`popup.spec.js`, 53건)
 
 | 번호 | 묶음 | 확인 내용 |
 |:-:|---|---|
@@ -229,6 +229,7 @@ x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니
 | P-50 | 언어 (⚙ 설정 → 한국어 / English) | 영어 도움말에 적은 [버튼 이름]도 모두 팝업에 실제로 있는 이름과 같음 |
 | P-51 | 언어 (⚙ 설정 → 한국어 / English) | X 탭 · 저장소가 돌려준 안내도 고른 언어로 (X 가 아닌 탭 · 이미 있는 이름 · 가져오기 결과 · 리스트가 아닌 화면) |
 | P-52 | 언어 (⚙ 설정 → 한국어 / English) | 구조 경고도 고른 언어로, 예전 버전이 한국어로 저장한 안내는 그대로 보여 줌 |
+| P-53 | 언어 (⚙ 설정 → 한국어 / English) | 떠 있는 안내 · 확인 상자 · 가져오기 선택도 언어를 바꾸면 내용 그대로 새 언어로 (버튼이 하는 일은 그대로) |
 
 #### 단위 테스트 실행 (`unit-runner.spec.js`, 1건)
 

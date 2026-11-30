@@ -102,7 +102,7 @@ dist/              빌드 결과 zip, 파이어폭스용 폴더 dist/firefox/ (g
 팝업 [설정] → 언어(한국어 / English, `uiSettings.language`, 기본 한국어)로 화면 글자를 고릅니다. 모든 문구는 `shared/i18n.js` 의 사전(`AG_MESSAGES`)에 **키**로 있습니다.
 
 - **팝업 HTML**: 글자 대신 키를 적습니다. `data-i18n`(글자), `data-i18n-rich`(`**굵게**` 가 섞인 글자, 도움말), `data-i18n-title` · `data-i18n-aria-label` · `data-i18n-placeholder`(속성). `applyTranslations` 가 채우고, 언어를 바꾸면 다시 채웁니다.
-- **팝업 코드**: `t('키', { 이름: 값 })` 으로 지금 언어의 글자를 받습니다. 상태에 따라 글자가 바뀌는 고정 버튼은 `setText(el, '키')` 로 바꿔야 언어를 바꿀 때 그 글자가 유지됩니다.
+- **팝업 코드**: `t('키', { 이름: 값 })` 으로 지금 언어의 글자를 받습니다. 상태에 따라 글자가 바뀌는 고정 버튼은 `setText(el, '키')` 로 바꿔야 언어를 바꿀 때 그 글자가 유지됩니다. 상태 메시지 `showSyncStatus` 와 확인 상자 `askConfirm` 에는 글자 대신 글자를 만드는 함수(`() => t('키', 값)`)와 [확인] 버튼의 키를 넘깁니다. 떠 있는 동안 언어가 바뀌면 그 함수로 다시 씁니다.
 - **content.js · background.js · `shared/` 의 검사 함수**: 안내 문구 대신 키(예: `'err.notXTab'`)를 돌려주고, 보여 주는 팝업이 `t()` 로 바꿉니다. 사전에 없는 글자(오류 원문, 예전 버전이 저장한 한국어 안내)는 그대로 보입니다. 타임라인 "+N" 툴팁만 content.js 가 직접 그 언어로 그립니다(`renderTweet` 의 `lang`).
 - 문구 안의 `{name}` 은 값으로, `{count|one|other}` 는 count 가 1 이면 one(영어 단수·복수)으로 바뀝니다.
 - 키를 새로 쓰면 **모든 언어에 같이** 넣습니다. 언어마다 키와 `{이름}` 이 같은지는 `tests/unit/i18n.test.js`, 코드·`popup.html` 이 쓰는 키가 사전에 있는지는 `npm run validate` 가 확인합니다. 영어 화면에 한국어가 남았는지는 E2E(`tests/e2e/popup.spec.js` 의 "언어")가 확인합니다.

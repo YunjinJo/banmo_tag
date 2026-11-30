@@ -89,14 +89,25 @@ async function withButtonDisabled(button, task) {
 // 공통 UI (상태 메시지, 확인 상자, 뒤 화면 잠그기)
 // ==========================================
 
-// 화면 위에 뜨는 상태 메시지 (5초 뒤 사라짐, 닫기 버튼이나 메시지를 누르면 바로 닫힘). message 는 번역한 글자 (t(…))
+// 떠 있는 상태 메시지 · 확인 상자의 글자를 만드는 함수. 언어를 바꾸면 다시 불러 지금 언어로 고쳐 씀 (retranslateOpenMessages)
+let statusRender = null;
+let confirmRender = null;
+
+// 글자 또는 글자를 만드는 함수 → 함수 (글자를 그대로 받으면 언어를 바꿔도 그대로)
+function toRender(message) {
+  return typeof message === 'function' ? message : () => message;
+}
+
+// 화면 위에 뜨는 상태 메시지 (5초 뒤 사라짐, 닫기 버튼이나 메시지를 누르면 바로 닫힘).
+// message: 글자를 만드는 함수 (예: () => t('키', 값)) — 떠 있는 동안 언어를 바꾸면 새 언어로 다시 만듦
 // sticky: 저절로 사라지지 않음 ([끝까지 스캔] 진행 상황처럼 계속 바뀌는 메시지)
 function showSyncStatus(message, isError = false, sticky = false) {
   const statusEl = byId('sync-status');
   const textEl = byId('sync-status-text');
   if (!statusEl || !textEl) return;
   statusEl.className = 'sync-status ' + (isError ? 'error' : 'success');
-  textEl.textContent = message;
+  statusRender = toRender(message);
+  textEl.textContent = statusRender();
   statusEl.style.display = 'flex';
 
   clearTimeout(statusTimer);
@@ -105,6 +116,7 @@ function showSyncStatus(message, isError = false, sticky = false) {
 
 function hideSyncStatus() {
   clearTimeout(statusTimer);
+  statusRender = null;
   const statusEl = byId('sync-status');
   if (!statusEl) return;
   // 닫기 버튼에 포커스가 있었다면 사라진 버튼에 남지 않게 풀어 줌
@@ -112,8 +124,10 @@ function hideSyncStatus() {
   statusEl.style.display = 'none';
 }
 
-// 팝업 안의 확인 상자 (브라우저 confirm() 대신). 확인하면 true, 취소하면 false. message · okLabel 은 번역한 글자
-function askConfirm(message, okLabel = t('common.ok')) {
+// 팝업 안의 확인 상자 (브라우저 confirm() 대신). 확인하면 true, 취소하면 false.
+// message: 글자를 만드는 함수 (예: () => t('sheet.deleteConfirm', { name })), okKey: [확인] 버튼 글자의 문구 키 (예: 'sheet.deleteOk').
+// 열려 있는 동안 언어를 바꾸면 문구와 버튼 글자를 새 언어로 다시 씀 (버튼이 하는 일은 그대로)
+function askConfirm(message, okKey = 'common.ok') {
   const box = byId('confirm-box');
   const text = byId('confirm-text');
   const okBtn = byId('confirm-ok-btn');
@@ -121,8 +135,9 @@ function askConfirm(message, okLabel = t('common.ok')) {
 
   if (resolveConfirm) resolveConfirm(false); // 이전 확인 요청은 취소로 처리
   confirmReturnFocus = document.activeElement;
-  text.textContent = message;
-  okBtn.textContent = okLabel;
+  confirmRender = toRender(message);
+  text.textContent = confirmRender();
+  setText(okBtn, okKey);
   box.style.display = 'flex';
   updateInert();
   okBtn.focus();
@@ -130,12 +145,22 @@ function askConfirm(message, okLabel = t('common.ok')) {
   return new Promise((resolve) => {
     resolveConfirm = (answer) => {
       resolveConfirm = null;
+      confirmRender = null;
       box.style.display = 'none';
       updateInert();
       restoreFocus(confirmReturnFocus);
       resolve(answer);
     };
   });
+}
+
+// 언어를 바꿨을 때: 떠 있는 상태 메시지와 확인 상자의 문구를 지금 언어로 (사라지는 시간 · 기다리는 답은 그대로).
+// 버튼 글자 · 가져오기 선택 문구처럼 키를 적어 둔 곳은 applyTranslations 가 채움
+function retranslateOpenMessages() {
+  const textEl = byId('sync-status-text');
+  if (statusRender && textEl && byId('sync-status')?.style.display !== 'none') textEl.textContent = statusRender();
+  const confirmText = byId('confirm-text');
+  if (confirmRender && resolveConfirm && confirmText) confirmText.textContent = confirmRender();
 }
 
 function setupConfirmBox() {
@@ -181,7 +206,7 @@ function updateLists(mutator) {
   writeQueue = run.catch(() => {});
   return run.catch((err) => {
     console.error('[banmo_tag] 저장 실패:', err);
-    showSyncStatus(t('err.saveFailed', { error: err && err.message ? err.message : String(err) }), true);
+    showSyncStatus(() => t('err.saveFailed', { error: err && err.message ? err.message : String(err) }), true);
     return false;
   });
 }

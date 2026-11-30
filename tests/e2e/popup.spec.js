@@ -1308,4 +1308,55 @@ test.describe('언어 (⚙ 설정 → 한국어 / English)', () => {
     await expect(banner).toContainText('X 화면 구조가 바뀌었을 수 있습니다');
     await expect(banner).toContainText('멤버 수집: 멤버 목록에서 사용자 셀(UserCell)을 찾지 못했습니다.');
   });
+
+  test('떠 있는 안내 · 확인 상자 · 가져오기 선택도 언어를 바꾸면 내용 그대로 새 언어로 (버튼이 하는 일은 그대로)', async ({ context, extensionId, serviceWorker }) => {
+    await setStorage(serviceWorker, { lists: LISTS });
+    const popup = await openPopup(context, extensionId);
+    const toLanguage = language => setStorage(serviceWorker, { uiSettings: { theme: 'system', listSort: 'name', language } });
+
+    // 상태 메시지: 사라지지 않고 새 언어로
+    await popup.click('#sync-current-tab-btn');
+    await expect(popup.locator('#sync-status')).toHaveText('현재 탭이 X(Twitter) 페이지가 아닙니다.');
+    await toLanguage('en');
+    await expect(popup.locator('#sync-status')).toHaveText('The current tab is not an X (Twitter) page.');
+    await expect(popup.locator('#sync-status')).toBeVisible();
+    await popup.click('#sync-status-close-btn');
+
+    // 확인 상자: [삭제] 가 일반 [확인] 으로 바뀌지 않고, 문구도 새 언어로. 취소하면 지우지 않음
+    await toLanguage('ko');
+    await expect(popup.locator('#tab-lists')).toHaveText('리스트');
+    await openSheet(popup, 'Tech');
+    await popup.click('#sheet-delete-btn');
+    await expect(popup.locator('#confirm-text')).toHaveText("'Tech' 리스트를 삭제할까요?");
+    await expect(popup.locator('#confirm-ok-btn')).toHaveText('삭제');
+    await toLanguage('en');
+    await expect(popup.locator('#confirm-text')).toHaveText("Delete the 'Tech' list?");
+    await expect(popup.locator('#confirm-ok-btn')).toHaveText('Delete');
+    await expect(popup.locator('#confirm-cancel-btn')).toHaveText('Cancel');
+    await popup.click('#confirm-cancel-btn');
+    expect(Object.keys(await getLists(serviceWorker)).sort()).toEqual(['News', 'Tech']);
+    // 다음 확인 상자는 그 상자의 버튼 글자로
+    await popup.click('#sheet-delete-btn');
+    await expect(popup.locator('#confirm-ok-btn')).toHaveText('Delete');
+    await popup.click('#confirm-cancel-btn');
+    await popup.keyboard.press('Escape');
+
+    // 가져오기 선택: 리스트 수와 "설정 포함" 안내가 남음
+    await popup.setInputFiles('#import-file', {
+      name: 'backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({
+        app: 'banmo_tag', backupVersion: 2,
+        lists: { 'Imported': { color: '#00ff00', mode: 'normal', members: ['@imp'] } },
+        badgeSettings: { textColor: '#111111', fontSize: 16, fontFamily: 'monospace' }
+      }))
+    });
+    await expect(popup.locator('#import-choice-text'))
+      .toHaveText('Importing 1 list. (Includes badge style and display settings: applied when overwriting) Choose how to import.');
+    await toLanguage('ko');
+    await expect(popup.locator('#import-choice-text'))
+      .toHaveText('1개 리스트를 가져옵니다. (배지 스타일·표시 설정 포함: 덮어쓰기 때 적용) 방식을 선택하세요.');
+    await expect(popup.locator('#import-merge-btn')).toHaveText('병합');
+    await popup.click('#import-cancel-btn');
+  });
 });
