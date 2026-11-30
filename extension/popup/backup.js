@@ -9,11 +9,11 @@ function setupBackupRestore() {
 
 function setupResetButton() {
   byId('reset-btn')?.addEventListener('click', async () => {
-    if (!await askConfirm('모든 리스트 데이터를 초기화할까요? 되돌릴 수 없습니다.', '초기화')) return;
+    if (!await askConfirm(t('backup.resetConfirm'), t('backup.resetOk'))) return;
     const ok = await updateLists((lists) => {
       Object.keys(lists).forEach(k => delete lists[k]);
     });
-    if (ok) showSyncStatus('초기화되었습니다.', false);
+    if (ok) showSyncStatus(t('backup.resetDone'), false);
   });
 }
 
@@ -66,12 +66,12 @@ function readBackupFile(file) {
       parsed = null;
     }
     if (!parsed) {
-      showSyncStatus('잘못된 파일 형식입니다. banmo tag 백업 파일(JSON)을 선택해주세요.', true);
+      showSyncStatus(t('backup.badFile'), true);
       return;
     }
     const count = Object.keys(parsed.lists).length;
     if (count === 0 && !parsed.badgeSettings && !parsed.displaySettings) {
-      showSyncStatus('가져올 리스트가 없습니다.', true);
+      showSyncStatus(t('backup.empty'), true);
       return;
     }
     openImportChoice(parsed, count);
@@ -83,8 +83,8 @@ function openImportChoice(parsed, count) {
   pendingImport = parsed;
   const choiceText = byId('import-choice-text');
   if (choiceText) {
-    choiceText.textContent = `${count}개 리스트를 가져옵니다.` +
-      (parsed.badgeSettings || parsed.displaySettings ? ' (배지 스타일·표시 설정 포함: 덮어쓰기 때 적용)' : '') + ' 방식을 선택하세요.';
+    const withSettings = !!(parsed.badgeSettings || parsed.displaySettings);
+    choiceText.textContent = t(withSettings ? 'import.choiceWithSettings' : 'import.choice', { count });
   }
   const choiceEl = byId('import-choice');
   if (choiceEl) choiceEl.style.display = 'flex';
@@ -108,7 +108,7 @@ async function mergeImport() {
   const ok = await updateLists((lists) => {
     mergeImportedLists(lists, data.lists);
   });
-  if (ok) showSyncStatus('기존 데이터와 병합했습니다.', false);
+  if (ok) showSyncStatus(t('import.merged'), false);
 }
 
 // [덮어쓰기]: 리스트를 파일 내용으로 바꾸고, 파일에 배지 글자 스타일·표시 설정이 있으면 그것도 복원
@@ -116,7 +116,7 @@ async function replaceImport() {
   const data = pendingImport;
   closeImportChoice();
   if (!data) return;
-  if (!await askConfirm('기존 리스트를 모두 지우고 파일 내용으로 바꿉니다. 계속할까요?', '덮어쓰기')) return;
+  if (!await askConfirm(t('import.replaceConfirm'), t('import.replace'))) return;
 
   const ok = await updateLists((lists) => {
     Object.keys(lists).forEach(k => delete lists[k]);
@@ -131,7 +131,7 @@ async function replaceImport() {
     try {
       await chrome.storage.local.set(settings);
     } catch {
-      showSyncStatus('리스트는 복원했지만 배지 설정 저장에 실패했습니다.', true);
+      showSyncStatus(t('import.settingsFailed'), true);
       return;
     }
     if (data.badgeSettings) {
@@ -143,5 +143,5 @@ async function replaceImport() {
       applyDisplaySettingsUI();
     }
   }
-  showSyncStatus(Object.keys(settings).length > 0 ? '파일 내용(리스트 + 배지 설정)으로 덮어썼습니다.' : '파일 내용으로 덮어썼습니다.', false);
+  showSyncStatus(t(Object.keys(settings).length > 0 ? 'import.replacedWithSettings' : 'import.replaced'), false);
 }

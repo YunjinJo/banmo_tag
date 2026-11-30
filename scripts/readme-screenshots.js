@@ -23,6 +23,15 @@ const LISTS = {
   '개발 모임': { color: '#536471', mode: 'normal', members: ['@minjun', '@devkim'] },
   '뉴스 모음': { color: '#0b74c4', mode: 'dim', members: ['@news_daily', '@tech_today', '@econ_kr'] }
 };
+// 영어 화면 스크린샷용 (같은 모양, 이름만 영어)
+const LISTS_EN = {
+  'Friends': LISTS['친구'],
+  'Coworkers': LISTS['동료'],
+  'AI researchers (global)': LISTS['AI 연구자 모음 (국내·해외)'],
+  'Study group': LISTS['스터디'],
+  'Dev meetup': LISTS['개발 모임'],
+  'News': LISTS['뉴스 모음']
+};
 
 (async () => {
   const ext = path.join(repo, 'extension');
@@ -133,6 +142,13 @@ const LISTS = {
   await popup.click('#menu-btn');
   await popup.waitForTimeout(200);
   await popup.screenshot({ path: path.join(out, 'popup-menu.png') });
+
+  // 7-1. 영어 화면 (⚙ 설정 → 언어 · Language → English). 리스트 이름도 영어 예시로. 찍은 뒤 한국어로 되돌림
+  await set({ lists: LISTS_EN, uiSettings: { theme: 'system', listSort: 'name', language: 'en' } });
+  await openPopup('light');
+  await popup.screenshot({ path: path.join(out, 'popup-lists-en.png') });
+  await set({ lists: LISTS });
+  await sw.evaluate(() => chrome.storage.local.remove('uiSettings'));
 
   // 8. 타임라인 (예시 페이지에 실제 확장 프로그램 적용)
   const demo = fs.readFileSync(path.join(out, 'src', 'demo-timeline.html'), 'utf8');

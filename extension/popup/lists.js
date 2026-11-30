@@ -13,6 +13,7 @@ function renderLists(lists) {
   const container = byId('list-container');
   if (!container) return;
   renderedLists = lists;
+  listsRendered = true;
   updateCustomStyleCount();
 
   // 팝업에서 이름을 바꾼 직후면, 열려 있는 시트가 새 이름을 따라감 (sheet.js renameSheetList)
@@ -47,8 +48,7 @@ function renderLists(lists) {
 function createEmptyState() {
   const empty = document.createElement('div');
   empty.className = 'empty-state';
-  empty.append('저장된 리스트가 없습니다.', document.createElement('br'),
-    'X 리스트의 멤버 화면을 열거나 [현재 탭에서 가져오기]를 누르거나, [+ 추가]로 직접 만들어 보세요.');
+  empty.append(t('list.empty'), document.createElement('br'), t('list.emptyHint'));
   return empty;
 }
 
@@ -68,13 +68,15 @@ function createListCard(name, list) {
 
   const top = makeElement('span', 'list-card-top');
   top.append(createBadgeChip(name, list, null, 'list-name'));
-  if (normalizeListStyle(list.style)) top.append(makeElement('span', 'list-custom', '개별 스타일'));
+  if (normalizeListStyle(list.style)) top.append(makeElement('span', 'list-custom', t('list.custom')));
   const main = makeElement('span', 'list-main');
-  main.append(top, makeElement('span', 'list-info', summarizeMembers(list.members)));
+  main.append(top, makeElement('span', 'list-info', summarizeMembers(list.members, 2, uiSettings.language)));
 
-  // 숫자만 보이고, 화면 읽기 프로그램에는 "3명" 으로 읽힘
-  const count = makeElement('span', 'list-count num', String(list.members.length));
-  count.append(makeElement('span', 'sr-only', '명'));
+  // 숫자만 보이고, 화면 읽기 프로그램에는 "3명" ("3 members") 으로 읽힘
+  const count = makeElement('span', 'list-count num');
+  const visibleCount = makeElement('span', null, String(list.members.length));
+  visibleCount.setAttribute('aria-hidden', 'true');
+  count.append(visibleCount, makeElement('span', 'sr-only', t('sheet.count', { count: list.members.length })));
   card.append(main, count);
   card.addEventListener('click', () => openSheet(name));
   return card;

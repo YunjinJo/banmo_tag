@@ -9,8 +9,12 @@
 const SHARED_LOADED = typeof sanitizeListsObject === 'function';
 
 let badgeSettings = SHARED_LOADED ? { ...AG_DEFAULT_BADGE_SETTINGS } : {};
-// 화면 설정 { theme, listSort } (chrome.storage.local 의 uiSettings)
+// 화면 설정 { theme, listSort, language } (chrome.storage.local 의 uiSettings)
 let uiSettings = SHARED_LOADED ? normalizeUiSettings() : {};
+// 리스트를 한 번이라도 그렸는지 (그 전에 언어가 바뀌어도 "로딩 중" 자리에 빈 목록 안내를 그리지 않게)
+let listsRendered = false;
+// 마지막으로 받은 X 화면 구조 점검 결과 (언어를 바꾸면 경고를 다시 그림)
+let lastStructureHealth = null;
 // 타임라인 배지 표시 설정 { maxBadges, ellipsis, nameWidth, badgeShape, quoteBadges, dimLevel } (displaySettings, [설정] 시트)
 let displaySettings = SHARED_LOADED ? normalizeDisplaySettings() : {};
 // [설정] 시트가 열려 있는지
@@ -41,6 +45,8 @@ const OPEN_IN_TAB_ON_FIREFOX = '#import-btn, #export-btn, input[type="color"]';
 
 // 마지막 테마 선택을 적어 두는 localStorage 키 (theme.js 가 첫 화면 전에 읽음. 같은 키여야 함)
 const THEME_CACHE_KEY = 'banmo_tag.theme';
+// 마지막 언어 선택을 적어 두는 localStorage 키 (팝업을 열 때 저장소를 읽기 전에 그 언어로 바로 그림)
+const LANGUAGE_CACHE_KEY = 'banmo_tag.language';
 
 const TAB_KEYS = ['lists', 'style', 'help'];
 
@@ -49,6 +55,16 @@ const TAB_KEYS = ['lists', 'style', 'help'];
 // ==========================================
 
 const byId = id => document.getElementById(id);
+
+// 문구 키를 지금 고른 언어의 글자로 (shared/i18n.js translate). 키가 아닌 글자(오류 원문 등)는 그대로
+function t(key, params) {
+  return translate(uiSettings.language, key, params);
+}
+
+// 상태에 따라 글자가 바뀌는 고정 요소(버튼 등): 글자와 함께 키를 적어 두어, 언어를 바꾸면 그 키로 다시 채움
+function setText(el, key, params) {
+  setTranslatedText(el, uiSettings.language, key, params);
+}
 
 // 작은 DOM 생성 도우미. type 이 있으면(버튼·입력란) 가장 먼저 지정
 function makeElement(tag, className, text, type) {
@@ -73,7 +89,7 @@ async function withButtonDisabled(button, task) {
 // 공통 UI (상태 메시지, 확인 상자, 뒤 화면 잠그기)
 // ==========================================
 
-// 화면 위에 뜨는 상태 메시지 (5초 뒤 사라짐, 닫기 버튼이나 메시지를 누르면 바로 닫힘)
+// 화면 위에 뜨는 상태 메시지 (5초 뒤 사라짐, 닫기 버튼이나 메시지를 누르면 바로 닫힘). message 는 번역한 글자 (t(…))
 // sticky: 저절로 사라지지 않음 ([끝까지 스캔] 진행 상황처럼 계속 바뀌는 메시지)
 function showSyncStatus(message, isError = false, sticky = false) {
   const statusEl = byId('sync-status');
@@ -96,8 +112,8 @@ function hideSyncStatus() {
   statusEl.style.display = 'none';
 }
 
-// 팝업 안의 확인 상자 (브라우저 confirm() 대신). 확인하면 true, 취소하면 false
-function askConfirm(message, okLabel = '확인') {
+// 팝업 안의 확인 상자 (브라우저 confirm() 대신). 확인하면 true, 취소하면 false. message · okLabel 은 번역한 글자
+function askConfirm(message, okLabel = t('common.ok')) {
   const box = byId('confirm-box');
   const text = byId('confirm-text');
   const okBtn = byId('confirm-ok-btn');
@@ -165,7 +181,7 @@ function updateLists(mutator) {
   writeQueue = run.catch(() => {});
   return run.catch((err) => {
     console.error('[banmo_tag] 저장 실패:', err);
-    showSyncStatus('저장에 실패했습니다: ' + (err && err.message ? err.message : err), true);
+    showSyncStatus(t('err.saveFailed', { error: err && err.message ? err.message : String(err) }), true);
     return false;
   });
 }

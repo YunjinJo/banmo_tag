@@ -14,6 +14,7 @@ describe('X 화면 구조 변화 감지 (diagnoseStructure & getStructureWarning
     const res = diagnoseStructure(sandbox, membersUrl, null);
     assertEqual(res.area, 'members');
     assertEqual(res.ok, false);
+    assertEqual(res.message, 'health.noUserCell', '안내는 문구 키 (팝업이 고른 언어로 보여 줌)');
   });
 
   it('멤버 화면이 아직 로딩 중(사용자 링크 없음)이면 판단 보류(null)', () => {
@@ -47,6 +48,8 @@ describe('X 화면 구조 변화 감지 (diagnoseStructure & getStructureWarning
     }, now, 14);
     assertEqual(warnings.length, 1);
     assertEqual(warnings[0].area, 'members');
+    assertEqual(warnings[0].label, 'health.area.members');
+    assertEqual(translate('en', warnings[0].label), 'Member collection');
     assertEqual(getStructureWarnings({ members: { ok: true, at: now } }, now, 14).length, 0);
     assertEqual(getStructureWarnings(undefined, now, 14).length, 0);
   });

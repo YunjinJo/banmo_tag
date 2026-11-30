@@ -55,7 +55,7 @@ npm run test:report -- --firefox --write    # 결과를 docs/TEST_RESULTS.md 맨
 
 <!-- AUTO-CATALOG:START (npm run test:report -- --catalog 로 다시 만듦. 직접 고치지 마세요) -->
 
-### 정적 검사 (`npm run validate`, 13항목)
+### 정적 검사 (`npm run validate`, 14항목)
 
 | 번호 | 항목 |
 |:-:|---|
@@ -70,12 +70,13 @@ npm run test:report -- --firefox --write    # 결과를 docs/TEST_RESULTS.md 맨
 | S-09 | background.js importScripts |
 | S-10 | JS 문법 / 금지 패턴 |
 | S-11 | content script 최상위 선언 (function · var 만) |
-| S-12 | 단위 테스트 파일 (test-runner.html ↔ tests/unit/) |
-| S-13 | 문서 링크 (로컬 절대 경로 금지) |
+| S-12 | 화면 문구 키 (shared/i18n.js 사전) |
+| S-13 | 단위 테스트 파일 (test-runner.html ↔ tests/unit/) |
+| S-14 | 문서 링크 (로컬 절대 경로 금지) |
 
 이 밖에 `npm run lint`(ESLint, 문제 0건)와 `npm run lint:firefox`(파이어폭스용으로 만든 `dist/firefox/` 를 web-ext lint, 오류·경고 0건)를 실행합니다.
 
-### 단위 테스트 (`tests/unit/`, 45개 묶음 · 190건)
+### 단위 테스트 (`tests/unit/`, 48개 묶음 · 206건)
 
 `tests/test-runner.html` 이 `extension/shared/*.js` 를 그대로 불러와 검사합니다 (테스트 파일은 `shared/` 의 파일마다 하나씩). E2E 의 `unit-runner.spec.js` 와 `scripts/build.ps1` 이 실행합니다.
 
@@ -84,54 +85,57 @@ npm run test:report -- --firefox --write    # 결과를 docs/TEST_RESULTS.md 맨
 | U-01 | `base.test.js` | 핸들 · 색 · 모드 확인 (mergeHandles, isHexColor, isValidMode, getHandleFromProfileHref) | 4 |
 | U-02 | `base.test.js` | 직접 입력한 핸들 읽기 (parseHandles) | 1 |
 | U-03 | `base.test.js` | 브라우저 구분 (getBrowserKind) | 1 |
-| U-04 | `list-names.test.js` | 리스트 이름 태그 제거 (cleanListName) | 10 |
-| U-05 | `list-names.test.js` | 실제 리스트 이름 보존 (cleanListName 과잉 정제 방지) | 5 |
-| U-06 | `list-names.test.js` | 시스템 단어 리스트 이름 차단 (isValidListName) | 5 |
-| U-07 | `list-data.test.js` | 기존 저장 데이터 자동 마이그레이션 (sanitizeListsObject) | 5 |
-| U-08 | `list-data.test.js` | 정제 중 동명 이질 리스트 분리 (sanitizeListsObject) | 4 |
-| U-09 | `list-data.test.js` | 폴백 리스트명 자동 승격 및 listId 기반 병합 (resolveListKey) | 4 |
-| U-10 | `list-data.test.js` | 리스트 저장 통합 파이프라인 및 하이픈 보존 (applyListSave & mergeHandles) | 3 |
-| U-11 | `list-data.test.js` | 멤버 목록 교체 동기화 (applyListReplace) | 4 |
-| U-12 | `list-data.test.js` | 직접 리스트 추가 (applyManualAdd) | 2 |
-| U-13 | `list-data.test.js` | 직접 추가한 리스트는 "X"·"Home" 같은 이름도 허용 (manual) | 4 |
-| U-14 | `list-data.test.js` | 개별 멤버 삭제 (removeMemberFromLists 검증) | 1 |
-| U-15 | `list-data.test.js` | X 에서 바뀐 리스트 이름 따라가기 (resolveListKey followRename, applyListSave, applyListReplace) | 9 |
-| U-16 | `list-data.test.js` | 팝업에서 리스트 이름 바꾸기 (renameList) | 5 |
-| U-17 | `list-data.test.js` | 직접 추가한 멤버 표시 (manualMembers: applyManualAdd, applyListReplace, removeMemberFromLists) | 5 |
-| U-18 | `list-data.test.js` | 뺀 멤버를 자동으로 지워도 되는지 (canAutoRemoveMembers) | 4 |
-| U-19 | `list-data.test.js` | 배지 순서 (sortListsByPriority, moveListPriority, clearListPriority, hasCustomPriority) | 7 |
-| U-20 | `list-page.test.js` | 리스트 URL 파싱 및 수집 차단 정책 (parseListUrl & getScrapeBlockReason) | 5 |
-| U-21 | `list-page.test.js` | 팝업 [가져오기] 대상 탭 검사 (getSyncTabError) | 3 |
-| U-22 | `list-page.test.js` | 화면에서 리스트 이름 읽기 (getMemberListDialog, firstValidCleanName, getListNameFromPage) | 9 |
-| U-23 | `list-page.test.js` | 팔로우 추천 차단 및 모달 창 격리 (isExcludedUserCell) | 5 |
-| U-24 | `list-page.test.js` | 추천 계정 필터 범위 축소 (isExcludedUserCell) | 4 |
-| U-25 | `list-page.test.js` | 순수 멤버 유저 추출 (extractMembersFromContainer) | 2 |
-| U-26 | `list-page.test.js` | 수집 결과 서명 (buildScrapeSignature) | 1 |
-| U-27 | `list-page.test.js` | 멤버 목록을 맨 위부터 이어서 봤는지 (trackMemberListProgress) | 3 |
-| U-28 | `list-page.test.js` | 그려진 멤버 구간이 목록의 맨 위/맨 끝인지 (readMemberListWindow, getCellOffsetY, getVisibleBounds) | 9 |
-| U-29 | `list-page.test.js` | [끝까지 스캔] 자동 스크롤 (findMemberListScroller · getAutoScanStep · nextAutoScanStep) | 8 |
-| U-30 | `badges.test.js` | 타임라인 뱃지 매핑 (buildHandleMap) | 3 |
-| U-31 | `badges.test.js` | 리스트 변경 시 바뀐 핸들만 다시 그리기 (diffHandleMaps & isTweetAffected) | 3 |
-| U-32 | `badges.test.js` | 배지 커스텀 스타일(!important) 적용 및 자체 노드 필터링 (applyBadgeStyle) | 2 |
-| U-33 | `badges.test.js` | 리스트별 배지 글자 스타일 (normalizeListStyle, getEffectiveBadgeSettings, setListStyle) | 7 |
-| U-34 | `badges.test.js` | 배지 부착 위치 (getBadgeAnchor) | 2 |
-| U-35 | `badges.test.js` | 타임라인 배지 묶기 (splitTimelineBadges, "+N") | 4 |
-| U-36 | `badges.test.js` | 트윗에 배지 그리기 (getHandleFromUserInfo, addBadges, renderTweet, resetTweetStyle) | 9 |
-| U-37 | `badges.test.js` | 타임라인 배지 표시 설정 (normalizeDisplaySettings, applyBadgeLayout) | 4 |
-| U-38 | `backup.test.js` | 백업에 배지 설정 포함 (buildBackup & parseBackup) | 3 |
-| U-39 | `backup.test.js` | 가져온 백업 정리 (normalizeImportedLists) | 1 |
-| U-40 | `backup.test.js` | 백업 병합 시 listId 기준 매칭 (mergeImportedLists) | 4 |
-| U-41 | `backup.test.js` | 백업의 직접 추가한 멤버 표시 (manualMembers) | 2 |
-| U-42 | `backup.test.js` | 백업에 배지 순서 · 표시 설정 포함 | 3 |
-| U-43 | `health.test.js` | X 화면 구조 변화 감지 (diagnoseStructure & getStructureWarnings) | 5 |
-| U-44 | `ui.test.js` | 팝업 화면 설정 · 리스트 정렬 · 멤버 요약 · 빠른 선택 색 | 5 |
-| U-45 | `symbols.test.js` | 공통 코드(shared/*.js) 심볼 무결성 검증 | 1 |
+| U-04 | `i18n.test.js` | 화면 언어 사전 (AG_MESSAGES) | 5 |
+| U-05 | `i18n.test.js` | 번역 (normalizeLanguage, formatMessage, translate) | 4 |
+| U-06 | `i18n.test.js` | 팝업 화면에 문구 채우기 (setRichText, setTranslatedText, applyTranslations) | 3 |
+| U-07 | `list-names.test.js` | 리스트 이름 태그 제거 (cleanListName) | 10 |
+| U-08 | `list-names.test.js` | 실제 리스트 이름 보존 (cleanListName 과잉 정제 방지) | 5 |
+| U-09 | `list-names.test.js` | 시스템 단어 리스트 이름 차단 (isValidListName) | 5 |
+| U-10 | `list-data.test.js` | 기존 저장 데이터 자동 마이그레이션 (sanitizeListsObject) | 5 |
+| U-11 | `list-data.test.js` | 정제 중 동명 이질 리스트 분리 (sanitizeListsObject) | 4 |
+| U-12 | `list-data.test.js` | 폴백 리스트명 자동 승격 및 listId 기반 병합 (resolveListKey) | 4 |
+| U-13 | `list-data.test.js` | 리스트 저장 통합 파이프라인 및 하이픈 보존 (applyListSave & mergeHandles) | 3 |
+| U-14 | `list-data.test.js` | 멤버 목록 교체 동기화 (applyListReplace) | 4 |
+| U-15 | `list-data.test.js` | 직접 리스트 추가 (applyManualAdd) | 2 |
+| U-16 | `list-data.test.js` | 직접 추가한 리스트는 "X"·"Home" 같은 이름도 허용 (manual) | 4 |
+| U-17 | `list-data.test.js` | 개별 멤버 삭제 (removeMemberFromLists 검증) | 1 |
+| U-18 | `list-data.test.js` | X 에서 바뀐 리스트 이름 따라가기 (resolveListKey followRename, applyListSave, applyListReplace) | 9 |
+| U-19 | `list-data.test.js` | 팝업에서 리스트 이름 바꾸기 (renameList) | 5 |
+| U-20 | `list-data.test.js` | 직접 추가한 멤버 표시 (manualMembers: applyManualAdd, applyListReplace, removeMemberFromLists) | 5 |
+| U-21 | `list-data.test.js` | 뺀 멤버를 자동으로 지워도 되는지 (canAutoRemoveMembers) | 4 |
+| U-22 | `list-data.test.js` | 배지 순서 (sortListsByPriority, moveListPriority, clearListPriority, hasCustomPriority) | 7 |
+| U-23 | `list-page.test.js` | 리스트 URL 파싱 및 수집 차단 정책 (parseListUrl & getScrapeBlockReason) | 5 |
+| U-24 | `list-page.test.js` | 팝업 [가져오기] 대상 탭 검사 (getSyncTabError) | 3 |
+| U-25 | `list-page.test.js` | 화면에서 리스트 이름 읽기 (getMemberListDialog, firstValidCleanName, getListNameFromPage) | 9 |
+| U-26 | `list-page.test.js` | 팔로우 추천 차단 및 모달 창 격리 (isExcludedUserCell) | 5 |
+| U-27 | `list-page.test.js` | 추천 계정 필터 범위 축소 (isExcludedUserCell) | 4 |
+| U-28 | `list-page.test.js` | 순수 멤버 유저 추출 (extractMembersFromContainer) | 2 |
+| U-29 | `list-page.test.js` | 수집 결과 서명 (buildScrapeSignature) | 1 |
+| U-30 | `list-page.test.js` | 멤버 목록을 맨 위부터 이어서 봤는지 (trackMemberListProgress) | 3 |
+| U-31 | `list-page.test.js` | 그려진 멤버 구간이 목록의 맨 위/맨 끝인지 (readMemberListWindow, getCellOffsetY, getVisibleBounds) | 9 |
+| U-32 | `list-page.test.js` | [끝까지 스캔] 자동 스크롤 (findMemberListScroller · getAutoScanStep · nextAutoScanStep) | 8 |
+| U-33 | `badges.test.js` | 타임라인 뱃지 매핑 (buildHandleMap) | 3 |
+| U-34 | `badges.test.js` | 리스트 변경 시 바뀐 핸들만 다시 그리기 (diffHandleMaps & isTweetAffected) | 3 |
+| U-35 | `badges.test.js` | 배지 커스텀 스타일(!important) 적용 및 자체 노드 필터링 (applyBadgeStyle) | 2 |
+| U-36 | `badges.test.js` | 리스트별 배지 글자 스타일 (normalizeListStyle, getEffectiveBadgeSettings, setListStyle) | 7 |
+| U-37 | `badges.test.js` | 배지 부착 위치 (getBadgeAnchor) | 2 |
+| U-38 | `badges.test.js` | 타임라인 배지 묶기 (splitTimelineBadges, "+N") | 4 |
+| U-39 | `badges.test.js` | 트윗에 배지 그리기 (getHandleFromUserInfo, addBadges, renderTweet, resetTweetStyle) | 11 |
+| U-40 | `badges.test.js` | 타임라인 배지 표시 설정 (normalizeDisplaySettings, applyBadgeLayout) | 4 |
+| U-41 | `backup.test.js` | 백업에 배지 설정 포함 (buildBackup & parseBackup) | 3 |
+| U-42 | `backup.test.js` | 가져온 백업 정리 (normalizeImportedLists) | 1 |
+| U-43 | `backup.test.js` | 백업 병합 시 listId 기준 매칭 (mergeImportedLists) | 4 |
+| U-44 | `backup.test.js` | 백업의 직접 추가한 멤버 표시 (manualMembers) | 2 |
+| U-45 | `backup.test.js` | 백업에 배지 순서 · 표시 설정 포함 | 3 |
+| U-46 | `health.test.js` | X 화면 구조 변화 감지 (diagnoseStructure & getStructureWarnings) | 5 |
+| U-47 | `ui.test.js` | 팝업 화면 설정 · 리스트 정렬 · 멤버 요약 · 빠른 선택 색 | 7 |
+| U-48 | `symbols.test.js` | 공통 코드(shared/*.js) 심볼 무결성 검증 | 1 |
 
-### E2E 테스트 (`tests/e2e/`, Playwright · 실제 확장 프로그램, 78건)
+### E2E 테스트 (`tests/e2e/`, Playwright · 실제 확장 프로그램, 86건)
 
 x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니다. 실제 X 서버나 로그인은 쓰지 않습니다.
 
-#### X 화면 (content script · background) (`content.spec.js`, 31건)
+#### X 화면 (content script · background) (`content.spec.js`, 33건)
 
 | 번호 | 묶음 | 확인 내용 |
 |:-:|---|---|
@@ -144,30 +148,32 @@ x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니
 | C-07 | 타임라인 배지 | 리스트 멤버 트윗에 배지, 강조 모드는 왼쪽 테두리, 리스트에 없는 사람은 배지 없음 |
 | C-08 | 타임라인 배지 | 이름에 링크가 없는 인용 트윗 작성자에게도 미니 배지 |
 | C-09 | 타임라인 배지 | 배지가 보일 배지 수(기본 3개)를 넘으면 앞 3개만 보이고 나머지는 "+N" (툴팁에 모든 리스트 이름), 긴 이름은 말줄임 + 전체 이름 툴팁 |
-| C-10 | 타임라인 배지 | 배지 순서(priority)대로 붙고, 넘치면 순서가 뒤인 리스트가 "+N", 강조 색은 순서가 앞인 리스트 |
-| C-11 | 타임라인 배지 | 표시 설정: 보일 배지 수 · 말줄임 끄기 · 각진 모양 · 인용 트윗 배지 끄기 · 흐리게 정도가 바로 반영 |
-| C-12 | 타임라인 배지 | 흐리게 모드는 본문만 흐리게 하고 이름·배지는 또렷하게 |
-| C-13 | 타임라인 배지 | 리스트가 바뀌면 바뀐 사람의 트윗만 다시 그림 (다른 트윗의 배지는 그대로) |
-| C-14 | 타임라인 배지 | 리스트별 글자 스타일이 그 리스트 배지에만 적용되고, 인용 미니 배지는 2px 작게 |
-| C-15 | 타임라인 배지 | 한 리스트의 글자 스타일을 바꾸면 그 리스트 멤버의 트윗만 다시 그림 |
-| C-16 | 타임라인 배지 | X 가 트윗 DOM 을 다른 작성자 트윗에 재사용하면 이전 배지를 지우고 새 작성자 기준으로 다시 그림 |
-| C-17 | 타임라인 배지 | content script 파일을 같은 탭에 다시 넣어도 배지가 한 번만 붙고 계속 동작 |
-| C-18 | X 리스트에서 뺀 멤버 자동 정리 | 멤버 목록 전체가 보이면 뺀 멤버를 지움 (색·표시 방식과 직접 추가한 멤버는 유지) |
-| C-19 | X 리스트에서 뺀 멤버 자동 정리 | 저장된 멤버의 절반 넘게 지워질 상황이면 자동으로는 지우지 않음 |
-| C-20 | X 리스트에서 뺀 멤버 자동 정리 | 가상 스크롤: 불러오는 중에는 지우지 않고, 맨 위부터 끝까지 이어서 본 뒤에 지움 |
-| C-21 | X 리스트에서 뺀 멤버 자동 정리 | 가상 스크롤: 새 줄 없이 "더 불러오는 중" 줄만 사라져도 끝을 다시 확인해 지움 |
-| C-22 | X 리스트에서 뺀 멤버 자동 정리 | 가상 스크롤: 화면 구조 변화 없이 끝 상태가 되어도, 스크롤이 멈춘 뒤 다시 확인해 지움 |
-| C-23 | X 리스트에서 뺀 멤버 자동 정리 | 가상 스크롤: 중간을 건너뛰어 끝에 닿으면 지우지 않음 (그 사이 멤버를 못 봤을 수 있음) |
-| C-24 | 팝업 [뺀 멤버 정리] 요청 (목록 끝을 확인하지 못한 화면에서 직접 정리) | 이번 방문에서 본 멤버(스크롤로 사라진 멤버 포함)로 교체하고, 한 번도 안 보인 멤버만 삭제 |
-| C-25 | 팝업 [뺀 멤버 정리] 요청 (목록 끝을 확인하지 못한 화면에서 직접 정리) | 멤버 화면이 아니면 교체하지 않음 |
-| C-26 | [끝까지 스캔] 자동 스크롤 | 맨 위부터 끝까지 자동으로 스크롤하며 모든 멤버를 읽고, 끝난 뒤에도 뺀 멤버는 자동으로 지우지 않음 (팝업 확인을 기다림) |
-| C-27 | [끝까지 스캔] 자동 스크롤 | 사용자가 X 화면을 직접 스크롤하면 멈추고, 중지 요청으로도 멈춤 |
-| C-28 | [끝까지 스캔] 자동 스크롤 | 멤버 화면이 아니면 시작하지 않음 |
-| C-29 | X 화면 구조 변화 감지 | 멤버 화면에 UserCell 이 없으면 경고를 기록하고, 정상 화면을 다시 보면 해제 |
-| C-30 | X 화면 구조 변화 감지 | 타임라인에 data-testid="tweet" 이 없으면 경고 기록 |
-| C-31 | X 화면 구조 변화 감지 | 정상 타임라인에서는 아무것도 기록하지 않음 |
+| C-10 | 타임라인 배지 | 팝업 [설정]에서 언어를 English 로 바꾸면 "+N" 툴팁이 새로고침 없이 영어로 (리스트 이름은 그대로) |
+| C-11 | 타임라인 배지 | 확장 프로그램 아이콘에 마우스를 올리면 보이는 이름도 언어를 따름 |
+| C-12 | 타임라인 배지 | 배지 순서(priority)대로 붙고, 넘치면 순서가 뒤인 리스트가 "+N", 강조 색은 순서가 앞인 리스트 |
+| C-13 | 타임라인 배지 | 표시 설정: 보일 배지 수 · 말줄임 끄기 · 각진 모양 · 인용 트윗 배지 끄기 · 흐리게 정도가 바로 반영 |
+| C-14 | 타임라인 배지 | 흐리게 모드는 본문만 흐리게 하고 이름·배지는 또렷하게 |
+| C-15 | 타임라인 배지 | 리스트가 바뀌면 바뀐 사람의 트윗만 다시 그림 (다른 트윗의 배지는 그대로) |
+| C-16 | 타임라인 배지 | 리스트별 글자 스타일이 그 리스트 배지에만 적용되고, 인용 미니 배지는 2px 작게 |
+| C-17 | 타임라인 배지 | 한 리스트의 글자 스타일을 바꾸면 그 리스트 멤버의 트윗만 다시 그림 |
+| C-18 | 타임라인 배지 | X 가 트윗 DOM 을 다른 작성자 트윗에 재사용하면 이전 배지를 지우고 새 작성자 기준으로 다시 그림 |
+| C-19 | 타임라인 배지 | content script 파일을 같은 탭에 다시 넣어도 배지가 한 번만 붙고 계속 동작 |
+| C-20 | X 리스트에서 뺀 멤버 자동 정리 | 멤버 목록 전체가 보이면 뺀 멤버를 지움 (색·표시 방식과 직접 추가한 멤버는 유지) |
+| C-21 | X 리스트에서 뺀 멤버 자동 정리 | 저장된 멤버의 절반 넘게 지워질 상황이면 자동으로는 지우지 않음 |
+| C-22 | X 리스트에서 뺀 멤버 자동 정리 | 가상 스크롤: 불러오는 중에는 지우지 않고, 맨 위부터 끝까지 이어서 본 뒤에 지움 |
+| C-23 | X 리스트에서 뺀 멤버 자동 정리 | 가상 스크롤: 새 줄 없이 "더 불러오는 중" 줄만 사라져도 끝을 다시 확인해 지움 |
+| C-24 | X 리스트에서 뺀 멤버 자동 정리 | 가상 스크롤: 화면 구조 변화 없이 끝 상태가 되어도, 스크롤이 멈춘 뒤 다시 확인해 지움 |
+| C-25 | X 리스트에서 뺀 멤버 자동 정리 | 가상 스크롤: 중간을 건너뛰어 끝에 닿으면 지우지 않음 (그 사이 멤버를 못 봤을 수 있음) |
+| C-26 | 팝업 [뺀 멤버 정리] 요청 (목록 끝을 확인하지 못한 화면에서 직접 정리) | 이번 방문에서 본 멤버(스크롤로 사라진 멤버 포함)로 교체하고, 한 번도 안 보인 멤버만 삭제 |
+| C-27 | 팝업 [뺀 멤버 정리] 요청 (목록 끝을 확인하지 못한 화면에서 직접 정리) | 멤버 화면이 아니면 교체하지 않음 |
+| C-28 | [끝까지 스캔] 자동 스크롤 | 맨 위부터 끝까지 자동으로 스크롤하며 모든 멤버를 읽고, 끝난 뒤에도 뺀 멤버는 자동으로 지우지 않음 (팝업 확인을 기다림) |
+| C-29 | [끝까지 스캔] 자동 스크롤 | 사용자가 X 화면을 직접 스크롤하면 멈추고, 중지 요청으로도 멈춤 |
+| C-30 | [끝까지 스캔] 자동 스크롤 | 멤버 화면이 아니면 시작하지 않음 |
+| C-31 | X 화면 구조 변화 감지 | 멤버 화면에 UserCell 이 없으면 경고를 기록하고, 정상 화면을 다시 보면 해제 |
+| C-32 | X 화면 구조 변화 감지 | 타임라인에 data-testid="tweet" 이 없으면 경고 기록 |
+| C-33 | X 화면 구조 변화 감지 | 정상 타임라인에서는 아무것도 기록하지 않음 |
 
-#### 팝업 (`popup.spec.js`, 46건)
+#### 팝업 (`popup.spec.js`, 52건)
 
 | 번호 | 묶음 | 확인 내용 |
 |:-:|---|---|
@@ -217,6 +223,12 @@ x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니
 | P-44 | 팝업 ↔ X 탭 연동 | [끝까지 스캔] 중 [스캔 중지]를 누르면 멈추고 안내 |
 | P-45 | 팝업 ↔ X 탭 연동 | X 멤버 화면이 아닌 탭에서 [끝까지 스캔]을 누르면 안내만 |
 | P-46 | 팝업 ↔ X 탭 연동 | [뺀 멤버 정리]: 이미 최신이면 확인 없이 안내만 |
+| P-47 | 언어 (⚙ 설정 → 한국어 / English) | 기본은 한국어, English 를 고르면 저장하고 팝업 전체(탭 · 버튼 · 표 · 도움말 · 설정)가 바로 영어로 |
+| P-48 | 언어 (⚙ 설정 → 한국어 / English) | 다시 열면 저장소를 읽기 전 첫 화면부터 고른 언어 · 한국어로 되돌리면 바로 한국어 |
+| P-49 | 언어 (⚙ 설정 → 한국어 / English) | 다른 창에서 언어를 바꾸면 열려 있는 화면도 바로 바뀜 (상태에 따라 바뀌는 버튼 글자 포함) |
+| P-50 | 언어 (⚙ 설정 → 한국어 / English) | 영어 도움말에 적은 [버튼 이름]도 모두 팝업에 실제로 있는 이름과 같음 |
+| P-51 | 언어 (⚙ 설정 → 한국어 / English) | X 탭 · 저장소가 돌려준 안내도 고른 언어로 (X 가 아닌 탭 · 이미 있는 이름 · 가져오기 결과 · 리스트가 아닌 화면) |
+| P-52 | 언어 (⚙ 설정 → 한국어 / English) | 구조 경고도 고른 언어로, 예전 버전이 한국어로 저장한 안내는 그대로 보여 줌 |
 
 #### 단위 테스트 실행 (`unit-runner.spec.js`, 1건)
 
@@ -228,7 +240,7 @@ x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니
 
 `tests/fixtures/real/` 의 스냅샷마다 1건씩 실행합니다. 스냅샷이 없으면 건너뜁니다.
 
-### 실제 Firefox 확인 (`npm run test:firefox`, 24항목)
+### 실제 Firefox 확인 (`npm run test:firefox`, 26항목)
 
 실제 Firefox 에 확장 프로그램을 임시 설치하고, x.com 요청을 로컬 테스트 서버(합성 페이지)로 보내 확인합니다.
 
@@ -247,17 +259,19 @@ x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니
 | F-11 | 설정 창: ▲ 로 배지 순서를 바꾸면 저장됨 |
 | F-12 | 설정 창: 숫자 칸에 범위를 넘는 값(50)을 적고 벗어나면 10 으로 맞춰 저장 |
 | F-13 | 타임라인: 배지 순서 · 보일 배지 수(1개 + "+2") · 인용 배지 끔 반영 |
-| F-14 | 멤버 자동 수집 → background 저장 |
-| F-15 | X 리스트에서 뺀 멤버 자동 정리 |
-| F-16 | 확장 프로그램이 x.com 탭 주소를 볼 수 있음 |
-| F-17 | 새 탭 화면 [가져오기] → X 탭 content script 응답 |
-| F-18 | 교체 동기화 미리보기 메시지 |
-| F-19 | 새 탭 화면에서 백업 가져오기(병합) |
-| F-20 | X 화면 구조 변화 감지·기록 |
-| F-21 | 팝업에 구조 변화 경고가 바로 표시됨 |
-| F-22 | 팝업 [백업 파일 가져오기] → 파일 선택 창 대신 새 탭 화면이 열림 |
-| F-23 | 새 탭을 연 뒤 팝업은 닫힘 |
-| F-24 | 페이지 스크립트 오류 없음 |
+| F-14 | 설정 창: 언어 English → 팝업이 바로 영어로 바뀌고 저장 |
+| F-15 | 타임라인: "+N" 툴팁도 영어로 (새로고침 없이) |
+| F-16 | 멤버 자동 수집 → background 저장 |
+| F-17 | X 리스트에서 뺀 멤버 자동 정리 |
+| F-18 | 확장 프로그램이 x.com 탭 주소를 볼 수 있음 |
+| F-19 | 새 탭 화면 [가져오기] → X 탭 content script 응답 |
+| F-20 | 교체 동기화 미리보기 메시지 |
+| F-21 | 새 탭 화면에서 백업 가져오기(병합) |
+| F-22 | X 화면 구조 변화 감지·기록 |
+| F-23 | 팝업에 구조 변화 경고가 바로 표시됨 |
+| F-24 | 팝업 [백업 파일 가져오기] → 파일 선택 창 대신 새 탭 화면이 열림 |
+| F-25 | 새 탭을 연 뒤 팝업은 닫힘 |
+| F-26 | 페이지 스크립트 오류 없음 |
 
 <!-- AUTO-CATALOG:END -->
 
@@ -404,3 +418,16 @@ x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니
   - 말줄임을 끄면 긴 이름이 다 보이고, 모서리가 각지고, 인용된 트윗 작성자의 작은 배지가 사라지고, 흐리게 리스트 멤버의 본문이 더 흐려진다.
   - 설정 창의 미리보기와 팝업 리스트 표의 배지 모양이 같은 설정을 따른다.
   - 되돌리면 이름순, 기본값(3개, 말줄임 켬, 둥글게, 인용 배지 켬, 보통)으로 돌아간다.
+
+### [M-17] 언어 (⚙ 설정 → 한국어 / English)
+- **사전 조건**: 한 사람을 리스트 4개 이상에 넣어 타임라인에 `+N` 배지가 보이게 한다.
+- **절차**:
+  1. 실제 X 타임라인을 연 채로 팝업의 ⚙ 설정 창 맨 위 **언어 · Language** 에서 English 를 고른다.
+  2. 탭(리스트 · 기본 스타일 · 도움말), 리스트 설정 창, ⋯ 메뉴, [현재 탭에서 가져오기] · [끝까지 스캔] 안내를 차례로 본다.
+  3. 팝업을 닫았다가 다시 연다. 툴바 아이콘에 마우스를 올린다.
+  4. 타임라인의 `+N` 에 마우스를 올린다. 다시 한국어로 바꾼다.
+- **기대 결과**:
+  - 고르는 즉시 팝업 전체가 영어로 바뀌고, 다시 열 때도 첫 화면부터 영어다(한국어가 잠깐 보이지 않음). 리스트 이름은 그대로다.
+  - 버튼 글자가 잘리거나 줄이 넘치지 않는다.
+  - X 탭이 돌려주는 안내와 `+N` 툴팁("banmo tag lists (N): …"), 아이콘 이름("banmo tag settings")도 영어다. X 탭을 새로고침하지 않아도 바뀐다.
+  - 한국어로 되돌리면 모두 한국어로 돌아온다.

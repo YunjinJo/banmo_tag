@@ -5,14 +5,14 @@
 // - 표시 설정: chrome.storage.local 의 displaySettings (shared/badges.js normalizeDisplaySettings)
 // - 미리보기: 타임라인과 같은 함수(addBadges)로 그리고, 배지 모양은 content 의 styles.css 를 함께 읽어 똑같이 보여 줌
 
-// 리스트가 없을 때 미리보기에 쓰는 보기 리스트
-const PREVIEW_SAMPLE_LISTS = {
-  '친구': { color: '#c8174d', mode: 'normal' },
-  '아주 긴 이름을 가진 리스트 예시': { color: '#7a3fd1', mode: 'normal' },
-  '뉴스': { color: '#0b74c4', mode: 'normal' },
-  '개발': { color: '#0f7b3e', mode: 'normal' },
-  '게임': { color: '#b45309', mode: 'normal' }
-};
+// 리스트가 없을 때 미리보기에 쓰는 보기 리스트 [이름 문구 키, 색] (이름은 지금 언어로)
+const PREVIEW_SAMPLE_LISTS = [
+  ['preview.sample.friends', '#c8174d'],
+  ['preview.sample.long', '#7a3fd1'],
+  ['preview.sample.news', '#0b74c4'],
+  ['preview.sample.dev', '#0f7b3e'],
+  ['preview.sample.games', '#b45309']
+];
 // 배지 순서를 ▲ ▼ 로 옮긴 뒤 다시 그릴 때 포커스를 돌려줄 곳 { name, dir: 'up' | 'down' }
 let priorityFocus = null;
 // 끌어서 옮기는 중인 리스트 이름
@@ -69,12 +69,12 @@ function renderPriorityList() {
 
   const names = sortListsByPriority(renderedLists);
   listEl.textContent = '';
-  if (names.length === 0) listEl.appendChild(makeElement('li', 'priority-empty', '저장된 리스트가 없습니다.'));
+  if (names.length === 0) listEl.appendChild(makeElement('li', 'priority-empty', t('priority.empty')));
   names.forEach((name, i) => listEl.appendChild(createPriorityRow(name, i, names.length)));
 
   const custom = hasCustomPriority(renderedLists);
   const state = byId('priority-state');
-  if (state) state.textContent = custom ? '직접 정한 순서' : '이름순 (아직 정하지 않음)';
+  if (state) state.textContent = t(custom ? 'priority.custom' : 'priority.byName');
   const reset = byId('priority-reset-btn');
   if (reset) reset.disabled = !custom;
 
@@ -86,7 +86,7 @@ function createPriorityRow(name, index, total) {
   const row = makeElement('li', 'priority-row');
   row.dataset.name = name;
   row.draggable = true;
-  row.title = '끌어서 순서를 바꿀 수 있습니다';
+  row.title = t('priority.dragTitle');
 
   const num = makeElement('span', 'priority-num num', String(index + 1));
   num.setAttribute('aria-hidden', 'true');
@@ -106,8 +106,8 @@ function createPriorityButton(name, index, dir, disabled) {
   const up = dir === 'up';
   const btn = makeElement('button', 'icon-btn priority-move', up ? '▲' : '▼', 'button');
   btn.id = `priority-${dir}-${index}`;
-  btn.title = up ? '앞으로' : '뒤로';
-  btn.setAttribute('aria-label', `'${name}' 배지를 ${up ? '앞으로' : '뒤로'}`);
+  btn.title = t(up ? 'priority.up' : 'priority.down');
+  btn.setAttribute('aria-label', t(up ? 'priority.upLabel' : 'priority.downLabel', { name }));
   btn.disabled = disabled;
   btn.addEventListener('click', async () => {
     priorityFocus = { name, dir };
@@ -179,9 +179,9 @@ function clearPriorityDropMarks() {
 // [이름순으로 되돌리기]: 직접 정한 배지 순서를 지움
 async function resetPriority() {
   if (!hasCustomPriority(renderedLists)) return;
-  if (!await askConfirm('배지 순서를 이름순으로 되돌릴까요?', '되돌리기')) return;
+  if (!await askConfirm(t('priority.resetConfirm'), t('priority.resetOk'))) return;
   const ok = await updateLists(l => clearListPriority(l) > 0);
-  if (ok) showSyncStatus('배지 순서를 이름순으로 되돌렸습니다.', false);
+  if (ok) showSyncStatus(t('priority.resetDone'), false);
 }
 
 // ==========================================
@@ -248,7 +248,7 @@ function saveDisplaySettings(patch) {
   displaySettings = normalizeDisplaySettings(patch ? { ...displaySettings, ...patch } : null);
   applyDisplaySettingsUI();
   chrome.storage.local.set({ displaySettings }).catch((err) => {
-    showSyncStatus('표시 설정 저장에 실패했습니다.', true);
+    showSyncStatus(t('display.saveFailed'), true);
     console.error(err);
   });
 }
@@ -259,27 +259,32 @@ function renderDisplayPreview() {
   const box = byId('display-preview');
   if (!box || !settingsOpen) return;
   const names = sortListsByPriority(renderedLists);
-  const source = names.length > 0 ? renderedLists : PREVIEW_SAMPLE_LISTS;
   const all = {};
-  Object.keys(source).forEach((name) => {
-    all[name] = Object.assign({}, source[name], { members: ['@preview'] });
-  });
+  if (names.length > 0) {
+    names.forEach((name) => {
+      all[name] = Object.assign({}, renderedLists[name], { members: ['@preview'] });
+    });
+  } else {
+    PREVIEW_SAMPLE_LISTS.forEach(([key, color]) => {
+      all[t(key)] = { color, mode: 'normal', members: ['@preview'] };
+    });
+  }
   const entries = buildHandleMap(all)['@preview'] || [];
 
-  const author = createPreviewAuthor('미리보기', '@member · 방금');
-  const quoteAuthor = createPreviewAuthor('인용된 사람', '@quoted');
+  const author = createPreviewAuthor(t('preview.author'), t('preview.handleTime', { handle: '@member' }));
+  const quoteAuthor = createPreviewAuthor(t('preview.quoted'), '@quoted');
   const quote = makeElement('div', 'preview-quote');
-  quote.append(quoteAuthor, makeElement('div', 'tweet-text', '인용된 트윗'));
+  quote.append(quoteAuthor, makeElement('div', 'tweet-text', t('preview.quotedTweet')));
   const main = makeElement('div', 'tweet-main');
-  main.append(author, makeElement('div', 'tweet-text', '모든 리스트에 속한 사람의 트윗은 이렇게 보입니다.'), quote);
+  main.append(author, makeElement('div', 'tweet-text', t('preview.allListsTweet')), quote);
   const tweet = makeElement('div', 'tweet-preview');
   tweet.append(makeElement('div', 'tweet-avatar'), main);
-  addBadges(author, entries, true, badgeSettings, displaySettings);
-  if (displaySettings.quoteBadges) addBadges(quoteAuthor, entries, false, badgeSettings, displaySettings);
+  addBadges(author, entries, true, badgeSettings, displaySettings, uiSettings.language);
+  if (displaySettings.quoteBadges) addBadges(quoteAuthor, entries, false, badgeSettings, displaySettings, uiSettings.language);
 
   const dimMain = makeElement('div', 'tweet-main');
-  dimMain.append(createPreviewAuthor('흐리게 리스트 멤버', '@dimmed'),
-    makeElement('div', 'tweet-text', '흐리게 표시하는 리스트 멤버의 트윗은 본문이 이만큼 흐려집니다.'));
+  dimMain.append(createPreviewAuthor(t('preview.dimAuthor'), '@dimmed'),
+    makeElement('div', 'tweet-text', t('preview.dimTweet')));
   const dimTweet = makeElement('div', 'tweet-preview is-dim');
   dimTweet.append(makeElement('div', 'tweet-avatar'), dimMain);
 

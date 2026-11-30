@@ -68,10 +68,10 @@ function renderSheet() {
   const title = byId('sheet-title');
   title.textContent = name;
   applyBadgeStyle(title, list.color, effective, true);
-  byId('sheet-count').textContent = `${list.members.length}명`;
+  byId('sheet-count').textContent = t('sheet.count', { count: list.members.length });
   const renameToggle = byId('sheet-rename-toggle-btn');
   if (renameToggle) {
-    renameToggle.textContent = sheetRenameOpen ? '닫기' : '이름 바꾸기';
+    setText(renameToggle, sheetRenameOpen ? 'common.close' : 'sheet.rename');
     renameToggle.setAttribute('aria-expanded', String(sheetRenameOpen));
   }
 
@@ -106,9 +106,9 @@ function createNameField(name, list, draft) {
   input.value = draft === undefined ? name : draft;
   input.maxLength = 50;
   input.autocomplete = 'off';
-  input.setAttribute('aria-label', `'${name}' 리스트의 새 이름`);
+  input.setAttribute('aria-label', t('sheet.newNameLabel', { name }));
 
-  const saveBtn = makeElement('button', 'btn primary', '저장', 'button');
+  const saveBtn = makeElement('button', 'btn primary', t('common.save'), 'button');
   saveBtn.id = 'sheet-rename-btn';
   const updateSaveBtn = () => {
     const value = input.value.trim();
@@ -126,7 +126,7 @@ function createNameField(name, list, draft) {
 
   const row = makeElement('div', 'name-row');
   row.append(input, saveBtn);
-  const field = createField('리스트 이름', row);
+  const field = createField(t('common.listName'), row);
   if (list.listId) field.appendChild(createNameNote(name, list));
   return field;
 }
@@ -135,24 +135,23 @@ function createNameField(name, list, draft) {
 function createNameNote(name, list) {
   const note = makeElement('div', 'name-note');
   if (list.customName !== true) {
-    note.appendChild(makeElement('p', 'hint-line',
-      'X 에서 리스트 이름을 바꾸면 다음에 멤버를 가져올 때 이 이름도 바뀝니다. 여기서 직접 바꾼 이름은 그대로 둡니다.'));
+    note.appendChild(makeElement('p', 'hint-line', t('sheet.nameFollowsX')));
     return note;
   }
 
-  const followBtn = makeElement('button', 'btn small', 'X 이름 따르기', 'button');
+  const followBtn = makeElement('button', 'btn small', t('sheet.followX'), 'button');
   followBtn.id = 'sheet-name-follow-btn';
-  followBtn.title = '다음에 이 리스트의 멤버를 가져올 때 X 의 리스트 이름으로 바뀝니다.';
+  followBtn.title = t('sheet.followX.title');
   followBtn.addEventListener('click', async () => {
     const saved = await updateLists((l) => {
       if (!l[name] || l[name].customName !== true) return false;
       delete l[name].customName;
     });
     if (!saved) return;
-    showSyncStatus('다음에 이 리스트의 멤버를 가져올 때 X 의 리스트 이름으로 바뀝니다.', false);
+    showSyncStatus(t('sheet.followX.title'), false);
     byId('sheet-name-input')?.focus();
   });
-  note.append(makeElement('p', 'hint-line', '직접 지은 이름이라 X 에서 리스트 이름이 바뀌어도 그대로 둡니다.'), followBtn);
+  note.append(makeElement('p', 'hint-line', t('sheet.customNameNote')), followBtn);
   return note;
 }
 
@@ -167,7 +166,7 @@ async function renameSheetList(name, rawValue) {
   });
   if (!outcome) return; // 저장소를 읽지 못함 (updateLists 가 이미 알림)
   if (!outcome.success) {
-    showSyncStatus(outcome.message, true);
+    showSyncStatus(t(outcome.message, outcome), true);
     byId('sheet-name-input')?.focus();
     return;
   }
@@ -178,7 +177,7 @@ async function renameSheetList(name, rawValue) {
 
   sheetRenameOpen = false;
   renderSheet();
-  showSyncStatus(`리스트 이름을 '${outcome.name}'(으)로 바꿨습니다.`, false);
+  showSyncStatus(t('sheet.renamed', { name: outcome.name }), false);
   byId('sheet-rename-toggle-btn')?.focus();
 }
 
@@ -194,8 +193,8 @@ function createColorField(name, list, updatePreview) {
     const swatch = makeElement('button', 'swatch', undefined, 'button');
     swatch.id = `sheet-swatch-${i}`;
     swatch.style.background = color;
-    swatch.title = label;
-    swatch.setAttribute('aria-label', `배지 색 ${label}`);
+    swatch.title = t(label);
+    swatch.setAttribute('aria-label', t('sheet.swatchLabel', { color: t(label) }));
     swatch.setAttribute('aria-pressed', String(selected));
     swatch.addEventListener('click', () => saveListField(name, 'color', color));
     row.appendChild(swatch);
@@ -203,23 +202,23 @@ function createColorField(name, list, updatePreview) {
 
   // [다른 색] 버튼: 빠른 선택에 없는 색을 쓰는 중이면 점에 그 색을 보여 주고 선택 표시
   const customBtn = makeElement('label', 'swatch-custom-btn' + (matched ? '' : ' is-selected'));
-  customBtn.title = '색상 창에서 원하는 색을 고릅니다';
+  customBtn.title = t('sheet.customColor.title');
   const dot = makeElement('span', 'swatch-custom-dot');
   dot.setAttribute('aria-hidden', 'true');
   if (!matched) dot.style.background = current;
   const custom = makeElement('input', null, undefined, 'color');
   custom.id = 'sheet-color-custom';
   custom.value = current;
-  custom.setAttribute('aria-label', matched ? '배지 색 직접 고르기' : `배지 색 직접 고르기 (지금 ${current})`);
+  custom.setAttribute('aria-label', matched ? t('sheet.customColor.label') : t('sheet.customColor.labelCurrent', { color: current }));
   custom.addEventListener('input', (e) => {
     dot.style.background = e.target.value;
     updatePreview({ color: e.target.value });
   });
   custom.addEventListener('change', e => saveListField(name, 'color', e.target.value));
-  customBtn.append(dot, makeElement('span', null, '다른 색'), custom);
+  customBtn.append(dot, makeElement('span', null, t('sheet.customColor')), custom);
   row.appendChild(customBtn);
 
-  return createField('배지 색', row);
+  return createField(t('common.badgeColor'), row);
 }
 
 // 이 리스트만의 글자 스타일: [글자 크기] [폰트] / 글자 색 · 상태 / [공통 설정 따르기] [모든 리스트에 적용]
@@ -231,37 +230,37 @@ function createTextStyleFields(name, list, effective, updatePreview) {
 
   const sizeSelect = makeElement('select', 'select');
   sizeSelect.id = 'sheet-font-size';
-  sizeSelect.setAttribute('aria-label', `'${name}' 배지 글자 크기`);
+  sizeSelect.setAttribute('aria-label', t('sheet.fontSizeLabel', { name }));
   fillSizeOptions(sizeSelect, effective.fontSize);
   sizeSelect.addEventListener('change', e => saveStyle({ fontSize: parseInt(e.target.value, 10) }));
 
   const fontSelect = makeElement('select', 'select');
   fontSelect.id = 'sheet-font-family';
-  fontSelect.setAttribute('aria-label', `'${name}' 배지 폰트`);
+  fontSelect.setAttribute('aria-label', t('sheet.fontLabel', { name }));
   fillFontOptions(fontSelect, effective.fontFamily);
   fontSelect.addEventListener('change', e => saveStyle({ fontFamily: e.target.value }));
 
   const grid = makeElement('div', 'grid-2');
-  grid.append(createField('글자 크기', sizeSelect), createField('폰트', fontSelect));
+  grid.append(createField(t('badge.fontSize'), sizeSelect), createField(t('badge.font'), fontSelect));
 
   const colorInput = makeElement('input', 'color-input', undefined, 'color');
   colorInput.id = 'sheet-text-color';
   colorInput.value = effective.textColor;
-  colorInput.setAttribute('aria-label', `'${name}' 배지 글자 색`);
+  colorInput.setAttribute('aria-label', t('sheet.textColorLabel', { name }));
   colorInput.addEventListener('input', e => updatePreview({ textColor: e.target.value }));
   colorInput.addEventListener('change', e => saveStyle({ textColor: e.target.value }));
 
   const colorRow = makeElement('div', 'text-color-row');
   colorRow.append(
-    makeElement('span', 'field-label', '글자 색'),
+    makeElement('span', 'field-label', t('badge.textColor')),
     colorInput,
-    makeElement('span', 'list-style-state' + (hasCustom ? ' custom' : ''), hasCustom ? '이 리스트만 따로 설정됨' : '공통 설정 사용 중')
+    makeElement('span', 'list-style-state' + (hasCustom ? ' custom' : ''), t(hasCustom ? 'sheet.styleCustom' : 'sheet.styleCommon'))
   );
 
-  const resetBtn = makeElement('button', 'btn small', '공통 설정 따르기', 'button');
+  const resetBtn = makeElement('button', 'btn small', t('sheet.styleReset'), 'button');
   resetBtn.id = 'sheet-style-reset-btn';
   resetBtn.disabled = !hasCustom;
-  resetBtn.title = '이 리스트만의 글자 스타일을 지우고 공통 설정을 따릅니다.';
+  resetBtn.title = t('sheet.styleReset.title');
   resetBtn.addEventListener('click', () => {
     updateLists((l) => {
       if (!l[name] || !l[name].style) return false;
@@ -269,9 +268,9 @@ function createTextStyleFields(name, list, effective, updatePreview) {
     });
   });
 
-  const applyAllBtn = makeElement('button', 'btn small', '이 스타일을 모든 리스트에 적용', 'button');
+  const applyAllBtn = makeElement('button', 'btn small', t('sheet.styleApplyAll'), 'button');
   applyAllBtn.id = 'sheet-style-apply-all-btn';
-  applyAllBtn.title = '이 스타일을 공통 설정으로 만들고, 다른 리스트의 개별 스타일을 지웁니다.';
+  applyAllBtn.title = t('sheet.styleApplyAll.title');
   applyAllBtn.addEventListener('click', () => applyListStyleToAll(name, effective));
 
   const actions = makeElement('div', 'list-style-actions');
@@ -285,7 +284,7 @@ function createTextStyleFields(name, list, effective, updatePreview) {
 function createModeField(name, list) {
   const group = makeElement('div', 'segmented');
   group.setAttribute('role', 'radiogroup');
-  group.setAttribute('aria-label', '타임라인 표시');
+  group.setAttribute('aria-label', t('common.timelineDisplay'));
   const current = isValidMode(list.mode) ? list.mode : 'normal';
   AG_VALID_MODES.forEach((mode) => {
     const label = makeElement('label');
@@ -297,22 +296,22 @@ function createModeField(name, list) {
     input.addEventListener('change', () => {
       if (input.checked) saveListField(name, 'mode', mode);
     });
-    label.append(input, makeElement('span', null, AG_MODE_LABELS[mode]));
+    label.append(input, makeElement('span', null, t(AG_MODE_LABELS[mode])));
     group.appendChild(label);
   });
-  return createField('타임라인 표시', group);
+  return createField(t('common.timelineDisplay'), group);
 }
 
 // 미리보기 트윗: 실제 배지와 같은 함수로 스타일 적용, 강조(왼쪽 색 띠)·흐리게(본문만 흐림)도 보여 줌
 function createSheetPreview(name, list, effective) {
   const element = makeElement('div', 'tweet-preview');
-  element.setAttribute('aria-label', '타임라인 미리보기');
+  element.setAttribute('aria-label', t('display.previewLabel'));
   const chip = makeElement('span', 'badge-chip list-style-preview', name);
   const main = makeElement('div', 'tweet-main');
   const nameRow = makeElement('div', 'tweet-name');
   const handle = list.members[0] || '@member';
-  nameRow.append(makeElement('strong', null, '미리보기'), chip, makeElement('span', 'muted', `${handle} · 방금`));
-  main.append(nameRow, makeElement('div', 'tweet-text', '이 리스트 멤버의 트윗은 이렇게 보입니다.'));
+  nameRow.append(makeElement('strong', null, t('preview.author')), chip, makeElement('span', 'muted', t('preview.handleTime', { handle })));
+  main.append(nameRow, makeElement('div', 'tweet-text', t('sheet.previewTweet')));
   element.append(makeElement('div', 'tweet-avatar'), main);
 
   const update = (overrides) => {
@@ -330,7 +329,7 @@ function createSheetPreview(name, list, effective) {
 function createSheetFooter(name, list) {
   const footer = makeElement('div', 'sheet-footer');
 
-  const membersBtn = makeElement('button', 'btn', sheetMembersOpen ? '멤버 목록 접기' : `멤버 ${list.members.length}명 보기`, 'button');
+  const membersBtn = makeElement('button', 'btn', sheetMembersOpen ? t('sheet.hideMembers') : t('sheet.showMembers', { count: list.members.length }), 'button');
   membersBtn.id = 'sheet-members-btn';
   membersBtn.setAttribute('aria-expanded', String(sheetMembersOpen));
   membersBtn.setAttribute('aria-controls', 'sheet-members');
@@ -340,11 +339,11 @@ function createSheetFooter(name, list) {
     if (sheetMembersOpen) byId('sheet-members')?.scrollIntoView({ block: 'nearest' });
   });
 
-  const deleteBtn = makeElement('button', 'btn danger-text', '리스트 삭제', 'button');
+  const deleteBtn = makeElement('button', 'btn danger-text', t('sheet.delete'), 'button');
   deleteBtn.id = 'sheet-delete-btn';
-  deleteBtn.setAttribute('aria-label', `'${name}' 리스트 삭제`);
+  deleteBtn.setAttribute('aria-label', t('sheet.deleteLabel', { name }));
   deleteBtn.addEventListener('click', async () => {
-    if (!await askConfirm(`'${name}' 리스트를 삭제할까요?`, '삭제')) return;
+    if (!await askConfirm(t('sheet.deleteConfirm', { name }), t('sheet.deleteOk'))) return;
     updateLists((l) => { if (!l[name]) return false; delete l[name]; });
   });
 
@@ -356,7 +355,7 @@ function createMembersList(name, list) {
   const el = makeElement('div', 'members-list');
   el.id = 'sheet-members';
   if (list.members.length === 0) {
-    el.appendChild(makeElement('span', 'members-empty', '멤버가 없습니다.'));
+    el.appendChild(makeElement('span', 'members-empty', t('sheet.noMembers')));
   } else {
     list.members.forEach((member, i) => el.appendChild(createMemberChip(name, member, i)));
   }
@@ -369,8 +368,8 @@ function createMemberChip(listName, member, index) {
   const removeBtn = makeElement('button', 'remove-member-btn', '×', 'button');
   // 지운 뒤 다시 그리면 같은 자리(다음 멤버)의 버튼으로 포커스가 감
   removeBtn.id = `sheet-member-remove-${index}`;
-  removeBtn.title = `'${member}' 제거`;
-  removeBtn.setAttribute('aria-label', `'${member}' 제거`);
+  removeBtn.title = t('sheet.removeMember', { member });
+  removeBtn.setAttribute('aria-label', removeBtn.title);
   removeBtn.addEventListener('click', () => {
     updateLists(l => removeMemberFromLists(l, listName, member));
   });
@@ -380,20 +379,18 @@ function createMemberChip(listName, member, index) {
 
 // 한 리스트의 글자 스타일을 모든 리스트에 적용: 공통 설정을 그 스타일로 바꾸고 모든 개별 스타일을 지움
 async function applyListStyleToAll(name, effective) {
-  const message = `'${name}' 리스트의 글자 스타일을 모든 리스트에 적용할까요?\n` +
-    '공통 설정이 이 스타일로 바뀌고, 리스트별로 따로 정한 글자 스타일은 지워집니다.';
-  if (!await askConfirm(message, '모두 적용')) return;
+  if (!await askConfirm(t('sheet.applyAllConfirm', { name }), t('badge.applyAllOk'))) return;
 
   badgeSettings = { textColor: effective.textColor, fontSize: effective.fontSize, fontFamily: effective.fontFamily };
   try {
     await chrome.storage.local.set({ badgeSettings });
   } catch {
-    showSyncStatus('배지 설정 저장에 실패했습니다.', true);
+    showSyncStatus(t('badge.saveFailed'), true);
     return;
   }
   applyBadgeSettingsUI();
   const ok = await updateLists((l) => {
     clearAllListStyles(l);
   });
-  if (ok) showSyncStatus(`'${name}' 리스트의 글자 스타일을 모든 리스트에 적용했습니다.`, false);
+  if (ok) showSyncStatus(t('sheet.appliedAll', { name }), false);
 }

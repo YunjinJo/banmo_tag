@@ -84,11 +84,11 @@ function isFallbackListName(name) {
   return /^리스트 \([^)]+\)$/.test(String(name || ''));
 }
 
-// 팝업 "직접 리스트 추가"의 이름 검사. 문제가 없으면 null.
+// 팝업 "직접 리스트 추가"의 이름 검사. 문제가 없으면 null, 있으면 안내 문구 키 (shared/i18n.js).
 // 자동 수집과 달리 "X", "Home", "리스트" 같은 이름도 허용 (사용자가 직접 정한 이름이므로).
 function getManualListNameError(rawName) {
   const name = String(rawName || '').trim();
-  if (!name || name === 'Unknown List') return '리스트 이름을 입력해주세요.';
-  if (name.length > 50) return '리스트 이름은 50자 이하로 입력해주세요.';
+  if (!name || name === 'Unknown List') return 'err.nameEmpty';
+  if (name.length > 50) return 'err.nameTooLong';
   return null;
 }

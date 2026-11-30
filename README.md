@@ -4,7 +4,12 @@ banmo_tag는 X(Twitter) 타임라인에서 **내가 정한 리스트의 멤버�
 
 - 지원 브라우저: 크롬과 크롬 계열(엣지, 웨일 등), 파이어폭스 140 이상
 - 현재 버전: **v1.9.4** (변경 내역은 [docs/CHANGELOG.md](docs/CHANGELOG.md))
+- 화면 언어: 한국어 / English (팝업 [⚙ 설정](#7-설정-배지-순서와-타임라인-배지-표시)의 **언어 · Language**)
 - 모든 데이터는 브라우저(`chrome.storage.local`)에만 저장되며 외부로 전송되지 않습니다. ([개인정보 처리방침](docs/PRIVACY.md))
+
+> **English**: the popup is also available in English. Open the popup, press **⚙** (top right) and choose **English** under **Language · 언어**.
+>
+> <img src="docs/images/popup-lists-en.png" width="260" alt="The popup in English: Lists tab with Import from current tab, Scan to end, Clean up removed members and the list table">
 
 <p align="center">
   <img src="docs/images/timeline.png" width="560" alt="타임라인에서 리스트 멤버의 이름 옆에 리스트 배지가 붙은 모습">
@@ -58,7 +63,7 @@ banmo_tag는 X(Twitter) 타임라인에서 **내가 정한 리스트의 멤버�
 
 ## 사용법
 
-툴바의 banmo tag 아이콘을 누르면 팝업이 열립니다. 팝업은 **[리스트 | 기본 스타일 | 도움말]** 탭으로 나뉘고, 오른쪽 위 **⚙** 버튼은 배지 순서와 타임라인 배지 표시를 정하는 [설정 창](#7-설정-배지-순서와-타임라인-배지-표시)을 엽니다. [도움말] 탭에 아래 사용법을 짧게 정리해 두었습니다.
+툴바의 banmo tag 아이콘을 누르면 팝업이 열립니다. 팝업은 **[리스트 | 기본 스타일 | 도움말]** 탭으로 나뉘고, 오른쪽 위 **⚙** 버튼은 언어, 배지 순서와 타임라인 배지 표시를 정하는 [설정 창](#7-설정-배지-순서와-타임라인-배지-표시)을 엽니다. [도움말] 탭에 아래 사용법을 짧게 정리해 두었습니다.
 
 ### 1. X 리스트 멤버 가져오기
 
@@ -165,9 +170,14 @@ X 리스트에서 누군가를 뺐다면, 그 리스트의 멤버 화면을 열�
 
 팝업 오른쪽 위 **⚙** 버튼을 누르면 아래에서 **설정 창**이 올라옵니다. 바꾼 내용은 X 탭을 새로고침하지 않아도 바로 반영됩니다.
 
+**언어 · Language**
+
+- 팝업 화면과 안내 문구를 **한국어 / English** 중에서 고릅니다(기본 한국어). 고르면 팝업 전체가 바로 바뀌고, 다음에 열 때도 그 언어로 열립니다.
+- 타임라인 "+N" 배지에 마우스를 올리면 보이는 안내와 확장 프로그램 아이콘의 이름도 같은 언어로 바뀝니다. 리스트 이름은 바뀌지 않습니다.
+
 <table>
   <tr>
-    <td align="center"><img src="docs/images/popup-settings.png" width="280" alt="설정 창의 배지 순서: 리스트마다 순번, 배지, 앞으로·뒤로 버튼"><br><sub>배지 순서</sub></td>
+    <td align="center"><img src="docs/images/popup-settings.png" width="280" alt="설정 창 맨 위의 언어 선택(한국어 / English)과 배지 순서: 리스트마다 순번, 배지, 앞으로·뒤로 버튼"><br><sub>언어 · 배지 순서</sub></td>
     <td align="center"><img src="docs/images/popup-settings-display.png" width="280" alt="설정 창의 타임라인 배지 표시: 보일 배지 수와 줄일 길이를 적는 숫자 칸, 긴 이름 줄이기, 배지 모양, 인용 트윗 배지, 흐리게 정도와 미리보기"><br><sub>타임라인 배지 표시</sub></td>
   </tr>
 </table>
@@ -227,6 +237,7 @@ X 리스트에서 누군가를 뺐다면, 그 리스트의 멤버 화면을 열�
 | 직접 만들기 | 핸들을 입력해 리스트 생성·추가 |
 | 백업 | JSON 내보내기, 가져오기(병합 / 덮어쓰기) |
 | 화면 테마 | 시스템 / 라이트 / 다크 |
+| 화면 언어 | 한국어 / English (⚙ 설정) |
 | X 화면 변화 경고 | X 화면 구조가 바뀌어 수집·배지가 멈춘 것으로 보이면 팝업에 경고 |
 
 ## 자주 묻는 질문

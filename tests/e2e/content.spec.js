@@ -168,6 +168,47 @@ test.describe('타임라인 배지', () => {
     await expect(page.locator('[data-fixture-id="t-bob"] .ag-badge-more')).toHaveCount(0);
   });
 
+  test('팝업 [설정]에서 언어를 English 로 바꾸면 "+N" 툴팁이 새로고침 없이 영어로 (리스트 이름은 그대로)', async ({ context, serviceWorker }) => {
+    await setStorage(serviceWorker, {
+      lists: {
+        '가': { color: '#c8174d', mode: 'normal', members: ['@alice'] },
+        '나': { color: '#7a3fd1', mode: 'normal', members: ['@alice'] },
+        '다': { color: '#0b74c4', mode: 'normal', members: ['@alice'] },
+        '라': { color: '#0f7b3e', mode: 'normal', members: ['@alice'] }
+      }
+    });
+    await mockXPage(context, '/home', 'synthetic/home-timeline.html');
+    const page = await context.newPage();
+    await page.goto('https://x.com/home');
+
+    const alice = page.locator('[data-fixture-id="t-alice"]');
+    const more = alice.locator('.ag-badge-more');
+    await expect(more).toHaveAttribute('title', 'banmo tag 리스트 4개: 가, 나, 다, 라');
+
+    await setStorage(serviceWorker, { uiSettings: { theme: 'system', listSort: 'name', language: 'en' } });
+    await expect(more).toHaveAttribute('title', 'banmo tag lists (4): 가, 나, 다, 라');
+    await expect(more).toHaveAttribute('aria-label', 'banmo tag lists (4): 가, 나, 다, 라');
+    await expect(alice.locator('.ag-list-badge')).toHaveText(['가', '나', '다']);
+
+    // 테마·정렬만 바뀌면 다시 그리지 않음 (같은 노드가 남아 있음)
+    await more.evaluate((el) => { el.dataset.marker = 'kept'; });
+    await setStorage(serviceWorker, { uiSettings: { theme: 'dark', listSort: 'name', language: 'en' } });
+    await page.waitForTimeout(400);
+    await expect(more).toHaveAttribute('data-marker', 'kept');
+
+    await setStorage(serviceWorker, { uiSettings: { theme: 'dark', listSort: 'name', language: 'ko' } });
+    await expect(alice.locator('.ag-badge-more')).toHaveAttribute('title', 'banmo tag 리스트 4개: 가, 나, 다, 라');
+  });
+
+  test('확장 프로그램 아이콘에 마우스를 올리면 보이는 이름도 언어를 따름', async ({ serviceWorker }) => {
+    const title = () => serviceWorker.evaluate(() => chrome.action.getTitle({}));
+    await expect.poll(title).toBe('banmo tag 설정');
+    await setStorage(serviceWorker, { uiSettings: { theme: 'system', listSort: 'name', language: 'en' } });
+    await expect.poll(title).toBe('banmo tag settings');
+    await serviceWorker.evaluate(() => chrome.storage.local.remove('uiSettings'));
+    await expect.poll(title).toBe('banmo tag 설정');
+  });
+
   test('배지 순서(priority)대로 붙고, 넘치면 순서가 뒤인 리스트가 "+N", 강조 색은 순서가 앞인 리스트', async ({ context, serviceWorker }) => {
     await setStorage(serviceWorker, {
       lists: {
@@ -612,7 +653,8 @@ test.describe('[끝까지 스캔] 자동 스크롤', () => {
     await page.mouse.move(300, 300);
     await page.mouse.wheel(0, 200);
     await expect.poll(async () => (await statusOf(serviceWorker, tabId)).state).toBe('stopped');
-    expect((await statusOf(serviceWorker, tabId)).message).toContain('직접 스크롤');
+    // 안내는 문구 키 (팝업이 고른 언어로 바꿔 보여 줌: "X 화면을 직접 스크롤하거나 눌러서 …")
+    expect((await statusOf(serviceWorker, tabId)).message).toBe('scan.userStopped');
 
     expect((await sendToTab(serviceWorker, tabId, { action: 'autoScanStart' })).state).toBe('running');
     const stopped = await sendToTab(serviceWorker, tabId, { action: 'autoScanStop' });

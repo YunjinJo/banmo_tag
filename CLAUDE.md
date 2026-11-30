@@ -15,7 +15,7 @@ X(Twitter) 타임라인에서 리스트 멤버에게 배지를 붙이는 브라�
 | 명령 | 내용 |
 |---|---|
 | `npm run check` | 정적 검사 + ESLint + 파이어폭스 호환성(`web-ext lint`) + Playwright E2E(Chromium) + 단위 테스트. **push 전에 실행** |
-| `npm run test:firefox` | 실제 Firefox 에 임시 설치해 24가지 확인 (`FIREFOX_BIN` 또는 `%LOCALAPPDATA%\banmo_tag-test\firefox-*`) |
+| `npm run test:firefox` | 실제 Firefox 에 임시 설치해 26가지 확인 (`FIREFOX_BIN` 또는 `%LOCALAPPDATA%\banmo_tag-test\firefox-*`) |
 | `npm run firefox:live` (백그라운드) → `npm run firefox:run -- <스크립트.js>` | 화면에 보이는 Firefox 로 **로그인한 실제 x.com** 에서 확인. 로그인은 사용자가 `npm run firefox:login` 으로 먼저 (Claude 는 비밀번호를 넣지 않음). Firefox 는 브라우저라 computer use 로 클릭할 수 없으므로 이 도구를 씀. 도우미는 `tests/firefox/live.js` 머리말 |
 | `powershell -ExecutionPolicy Bypass -File scripts\build.ps1` | 버전 확인 → 정적 검사 → 단위 테스트(Windows) → `dist\banmo_tag-v<버전>-chrome.zip`, `-firefox.zip` |
 | `powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1` | `shared/` 단위 테스트(`tests/unit/`)만 (Node.js 없이) |
@@ -27,7 +27,7 @@ X(Twitter) 타임라인에서 리스트 멤버에게 배지를 붙이는 브라�
 ```
 extension/        확장 프로그램 (Chrome 에 로드 / Firefox 임시 로드 / 배포 zip 내용)
   shared/         순수 로직 (content·popup·background·테스트 공용), 주제별 파일:
-                  base(기본값·핸들), list-names(이름 정리), list-data(저장 데이터), list-page(X 리스트 화면 읽기),
+                  base(기본값·핸들), i18n(화면 언어: 문구 사전·번역), list-names(이름 정리), list-data(저장 데이터), list-page(X 리스트 화면 읽기),
                   badges(배지 그리기), backup(백업), health(화면 구조 점검), ui(팝업 화면 설정) .js
   content.js      X 페이지: "언제" 수집하고 배지를 그릴지 (읽기·그리기 자체는 shared/list-page.js · shared/badges.js)
   popup.html/js   팝업 (탭 화면 ?view=tab 도 같은 파일). popup.js 는 시작점(마지막에 로드)
@@ -45,6 +45,7 @@ docs/             DEVELOPMENT(개발 가이드), TODO(남은 할 일), MOBILE_TO
 - **`shared/` 에 새 파일**을 만들면 읽는 곳 다섯 군데에 **같은 순서로** 넣습니다: `manifest.json` 의 `content_scripts`(기준), `manifest.firefox.json` 의 `background.scripts`, `background.js` 의 `importScripts`, `popup.html`, `tests/test-runner.html`. 정적 검사(`npm run validate`)가 다르면 알려 줍니다. 팝업이 content script 를 다시 주입할 때는 manifest 를 읽으므로 따로 적지 않습니다. 테스트 파일 `tests/unit/<이름>.test.js` 도 만듭니다.
 - **`content.js` 는 "언제·무엇을"만**: 저장 데이터와 화면 변화를 지켜보다가 일을 시키는 코드(타이머, 감시, 메시지)만 둡니다. 화면에서 값을 읽거나 트윗에 그리는 코드는 `shared/list-page.js`, `shared/badges.js` 에 두고 단위 테스트를 붙입니다.
 - **화면에 글자를 넣을 때 `textContent` 만** (`innerHTML` 금지 — X 의 데이터와 사용자 입력이 섞임).
+- **화면 문구는 `shared/i18n.js` 사전에 키로** (한국어 · English). 팝업 HTML 은 `data-i18n*` 속성, 팝업 코드는 `t('키')`, content.js · background.js · `shared/` 는 안내 대신 키를 돌려줌. 새 키는 모든 언어에 같이 넣습니다(단위 테스트·정적 검사가 확인). 자세한 내용은 docs/DEVELOPMENT.md "화면 문구와 언어".
 - **X 화면 구조에 의존하는 선택자**(`data-testid="UserCell"`, `article[data-testid="tweet"]`, `User-Name` 등)를 바꾸면 `tests/fixtures/` 와 `diagnoseStructure` 도 함께 봅니다. 실제 X 화면 스냅샷은 `/x-snapshot` 스킬로 `tests/fixtures/real/` 에 추가합니다.
 - **팝업 코드 구조**: `popup/*.js` 는 ES module 이 아닌 일반 스크립트라 최상위 함수·변수를 서로 공유합니다(`popup.html` 이 shared/*.js → popup/*.js → popup.js 순서로 로드. 파일별 역할은 `popup.js` 머리말). 새 파일을 만들면 `popup.html` 에 넣어야 하고(정적 검사가 확인), 최상위 이름이 다른 팝업 파일과 겹치면 안 됩니다(ESLint `no-redeclare`). 스타일은 `popup/popup.css` 에만 씁니다(`popup.html` 에 `<style>` 금지).
 - **팝업 동작을 바꾸면 `tests/e2e/popup.spec.js`**, X 페이지 동작이면 `tests/e2e/content.spec.js` 에 테스트를 추가합니다. `chrome.storage` 는 리스트를 **이름순**으로 돌려주므로, 테스트에서는 순서가 아니라 이름으로 줄을 찾습니다.

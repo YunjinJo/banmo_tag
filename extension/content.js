@@ -5,6 +5,7 @@
 //   3) X 화면 구조가 바뀌었는지 점검해 팝업 경고용으로 기록
 //
 // 이 파일은 "언제 · 무엇을" 을 맡습니다: 저장 데이터와 화면 변화를 지켜보다가 필요한 일을 시킵니다.
+// 팝업에 돌려주는 안내(message)는 문구 키(shared/i18n.js)이고, 팝업이 사용자가 고른 언어로 바꿔 보여 줍니다.
 // "어떻게"(화면에서 이름·멤버 읽기, 트윗에 배지 그리기, 구조 진단)는 manifest 에서 먼저 로드되는 shared/ 에 있습니다.
 //   shared/list-page.js  parseListUrl, getMemberListDialog, getListNameFromPage, extractMembersFromContainer, readMemberListWindow …
 //   shared/badges.js     buildHandleMap, renderTweet, resetTweetStyle …
@@ -58,6 +59,8 @@
   let badgeSettings = { ...DEFAULT_BADGE_SETTINGS };
   // 타임라인 배지 표시 설정 (보일 배지 수 · 말줄임 · 모양 · 인용 배지 · 흐리게 정도). 팝업 [설정]에서 바꿈
   let displaySettings = normalizeDisplaySettings();
+  // 화면 언어 (uiSettings.language). 타임라인 배지의 +N 툴팁에 씀. 팝업 [설정]에서 바꿈
+  let uiLanguage = normalizeUiSettings().language;
   // 마지막으로 background 에 보낸 (리스트명 + 멤버) 서명 — 같은 데이터 반복 전송 방지
   let lastSentSignature = '';
   let lastUrl = location.href;
@@ -145,11 +148,12 @@
   }
 
   function loadData() {
-    chrome.storage.local.get(['lists', 'badgeSettings', 'displaySettings', 'structureHealth'], (result) => {
+    chrome.storage.local.get(['lists', 'badgeSettings', 'displaySettings', 'structureHealth', 'uiSettings'], (result) => {
       if (chrome.runtime.lastError) return;
       applyLists(result.lists);
       badgeSettings = { ...DEFAULT_BADGE_SETTINGS, ...(result.badgeSettings || {}) };
       displaySettings = normalizeDisplaySettings(result.displaySettings);
+      uiLanguage = normalizeUiSettings(result.uiSettings).language;
       storedHealth = result.structureHealth || {};
       // 데이터가 오기 전에 빈 데이터로 처리된 트윗이 있을 수 있으므로 초기화 후 다시 처리
       clearProcessedStyles();
@@ -176,8 +180,13 @@
       changedHandles = diffHandleMaps(oldMap, handleToListsMap);
     }
 
-    if (changes.badgeSettings || changes.displaySettings) {
-      // 배지 글자 스타일과 표시 설정은 모든 배지에 영향을 주므로 전체 다시 그리기
+    // 화면 언어가 바뀌면 +N 툴팁을 다시 그림 (테마·정렬만 바뀐 경우는 그대로)
+    const nextLanguage = changes.uiSettings ? normalizeUiSettings(changes.uiSettings.newValue).language : uiLanguage;
+    const languageChanged = nextLanguage !== uiLanguage;
+    uiLanguage = nextLanguage;
+
+    if (changes.badgeSettings || changes.displaySettings || languageChanged) {
+      // 배지 글자 스타일 · 표시 설정 · 언어는 모든 배지에 영향을 주므로 전체 다시 그리기
       if (changes.badgeSettings) badgeSettings = { ...DEFAULT_BADGE_SETTINGS, ...(changes.badgeSettings.newValue || {}) };
       if (changes.displaySettings) displaySettings = normalizeDisplaySettings(changes.displaySettings.newValue);
       clearProcessedStyles();
@@ -214,14 +223,14 @@
   }
 
   // 지금 화면에서 수집할 수 있는 멤버를 읽고 이번 방문 누적 목록에 더함.
-  // 성공: { success: true, urlInfo, listName, nameReliable, members, atEnd }, 실패: { success: false, message }
+  // 성공: { success: true, urlInfo, listName, nameReliable, members, atEnd }, 실패: { success: false, message: 문구 키 }
   // nameReliable: 이름을 믿을 만한 곳에서 읽었는지. true 일 때만 저장된 리스트 이름을 이 이름으로 바꿈 (X 에서 이름이 바뀐 경우)
   // atEnd: 지금 보이는 구간이 멤버 목록의 끝인지 (멤버 화면·멤버 창에서만 true 가 될 수 있음)
   function collectVisibleMembers(isManual) {
     const urlInfo = parseListUrl(location.pathname);
     // 리스트가 아닌 화면에서는 DOM 을 살펴보기 전에 바로 종료
     if (!urlInfo) {
-      return { success: false, message: '리스트 페이지가 아닙니다. 리스트의 멤버 화면에서 시도해주세요.' };
+      return { success: false, message: 'err.notListPage' };
     }
     const dialog = getMemberListDialog(document);
 
@@ -238,13 +247,13 @@
     const listName = getListNameFromPage(document, urlInfo, dialog, listNameCache, nameInfo);
     const nameReliable = nameInfo.reliable === true;
     if (isSystemListName(listName)) {
-      return { success: false, message: '리스트 이름을 확인할 수 없습니다. 리스트 페이지에서 다시 시도해주세요.' };
+      return { success: false, message: 'err.nameUnknown' };
     }
 
     const container = getMemberContainer(dialog);
     const members = extractMembersFromContainer(container, dialog);
     if (members.length === 0) {
-      return { success: false, message: '순수 멤버를 찾을 수 없습니다. 멤버 목록이 보이는 상태에서 시도해주세요.' };
+      return { success: false, message: 'err.noPureMembers' };
     }
 
     // 뺀 멤버 정리용 누적은 멤버 화면(또는 멤버 창)에서 본 멤버만
@@ -292,7 +301,7 @@
       if (!onSaved) return;
       onSaved({
         success: false,
-        message: (response && (response.message || response.error)) || '저장에 실패했습니다. 다시 시도해주세요.'
+        message: (response && (response.message || response.error)) || 'err.saveFailedRetry'
       });
     };
 
@@ -310,7 +319,7 @@
     } catch {
       lastSentSignature = '';
       if (!isContextValid()) shutdown();
-      return { success: false, message: '확장 프로그램 연결이 끊어졌습니다. 페이지를 새로고침해주세요.' };
+      return { success: false, message: 'err.disconnected' };
     }
 
     return { success: true, pending: true, listName, count: members.length };
@@ -383,7 +392,7 @@
     if (!seen || seen.handles.size === 0) {
       return {
         success: false,
-        message: collected.success ? '교체 동기화는 리스트의 "멤버" 화면에서만 할 수 있습니다.' : collected.message
+        message: collected.success ? 'err.replaceMembersOnly' : collected.message
       };
     }
 
@@ -430,7 +439,7 @@
 
   // 사용자가 X 화면을 직접 스크롤하거나 누르면 멈춤 (스캔이 하는 스크롤은 wheel·touch·키·마우스 이벤트를 만들지 않음)
   function onAutoScanUserInput() {
-    stopAutoScan('stopped', 'X 화면을 직접 스크롤하거나 눌러서 스캔을 멈췄습니다. 지금까지 본 멤버는 그대로 남아 있습니다.');
+    stopAutoScan('stopped', 'scan.userStopped');
   }
   const AUTO_SCAN_INPUT_EVENTS = ['wheel', 'touchmove', 'keydown', 'mousedown'];
   function addAutoScanInputListeners() {
@@ -440,6 +449,7 @@
     AUTO_SCAN_INPUT_EVENTS.forEach(type => window.removeEventListener(type, onAutoScanUserInput, true));
   }
 
+  // message: 팝업에 보여 줄 안내 (문구 키)
   function stopAutoScan(state, message) {
     if (!autoScan || autoScan.state !== 'running') return;
     autoScan.state = state;
@@ -454,10 +464,10 @@
     if (!collected.success) return collected;
     const dialog = getMemberListDialog(document);
     if (!collected.urlInfo.isMembers && !dialog) {
-      return { success: false, message: '끝까지 스캔은 리스트의 "멤버" 화면에서만 할 수 있습니다.' };
+      return { success: false, message: 'scan.membersOnly' };
     }
     const scroller = findMemberListScroller(getMemberContainer(dialog), dialog);
-    if (!scroller) return { success: false, message: '멤버 목록을 찾을 수 없습니다. 멤버 목록이 보이는 상태에서 시도해주세요.' };
+    if (!scroller) return { success: false, message: 'err.noMemberList' };
 
     autoScan = {
       state: 'running',
@@ -478,12 +488,12 @@
     if (isShutDown || !autoScan || autoScan.state !== 'running') return;
     const urlInfo = parseListUrl(location.pathname);
     if (!urlInfo || urlInfo.listId !== autoScan.listId) {
-      stopAutoScan('stopped', '다른 화면으로 이동해서 스캔을 멈췄습니다.');
+      stopAutoScan('stopped', 'scan.navigated');
       return;
     }
     const now = Date.now();
     if (now - autoScan.startedAt > AUTO_SCAN_MAX_MS) {
-      stopAutoScan('failed', '스캔 시간이 너무 길어 멈췄습니다. 지금까지 본 멤버는 그대로 남아 있습니다.');
+      stopAutoScan('failed', 'scan.tooLong');
       return;
     }
 
@@ -492,7 +502,7 @@
     const scroller = collected.success && findMemberListScroller(getMemberContainer(dialog), dialog);
     const seen = seenByList.get(autoScan.listId);
     if (!collected.success || !scroller || !seen) {
-      stopAutoScan('failed', collected.message || '멤버 목록을 찾을 수 없어 스캔을 멈췄습니다.');
+      stopAutoScan('failed', collected.message || 'scan.listLost');
       return;
     }
     autoScan.listName = collected.listName;
@@ -518,9 +528,9 @@
       autoScan.state = 'done';
       removeAutoScanInputListeners();
     } else if (step === 'stuck') {
-      stopAutoScan('failed', '목록이 더 불러와지지 않아 스캔을 멈췄습니다. 잠시 뒤 다시 시도해주세요.');
+      stopAutoScan('failed', 'scan.stuck');
     } else {
-      stopAutoScan('failed', '목록을 맨 위부터 이어서 읽지 못했습니다. 직접 끝까지 스크롤한 뒤 [뺀 멤버 정리]를 눌러주세요.');
+      stopAutoScan('failed', 'scan.broken');
     }
   }
 
@@ -548,7 +558,7 @@
       return false;
     },
     autoScanStop(sendResponse) {
-      stopAutoScan('stopped', '스캔을 멈췄습니다. 지금까지 본 멤버는 그대로 남아 있습니다.');
+      stopAutoScan('stopped', 'scan.stoppedKept');
       sendResponse(getAutoScanStatus());
       return false;
     },
@@ -590,14 +600,14 @@
         };
         chrome.runtime.sendMessage(message, (response) => {
           if (chrome.runtime.lastError || !response) {
-            sendResponse({ success: false, message: '저장에 실패했습니다. 다시 시도해주세요.' });
+            sendResponse({ success: false, message: 'err.saveFailedRetry' });
             return;
           }
           sendResponse(response);
         });
       } catch {
         if (!isContextValid()) shutdown();
-        sendResponse({ success: false, message: '확장 프로그램 연결이 끊어졌습니다. 페이지를 새로고침해주세요.' });
+        sendResponse({ success: false, message: 'err.disconnected' });
         return false;
       }
       return true;
@@ -637,7 +647,7 @@
     if (isShutDown) return;
     // 저장된 리스트가 없으면 DOM 을 훑을 필요가 없음
     if (Object.keys(handleToListsMap).length === 0) return;
-    (tweets || document.querySelectorAll(AG_TWEET_SELECTOR)).forEach(tweet => renderTweet(tweet, handleToListsMap, badgeSettings, displaySettings));
+    (tweets || document.querySelectorAll(AG_TWEET_SELECTOR)).forEach(tweet => renderTweet(tweet, handleToListsMap, badgeSettings, displaySettings, uiLanguage));
   }
 
   // ==========================================
@@ -739,7 +749,7 @@
     }
     // 멤버 화면을 떠나면 [끝까지 스캔]도 끝냄 (누적 멤버가 비워졌으므로 결과도 버림)
     if (autoScan && (!info || info.listId !== autoScan.listId || !info.isMembers)) {
-      stopAutoScan('stopped', '다른 화면으로 이동해서 스캔을 멈췄습니다.');
+      stopAutoScan('stopped', 'scan.navigated');
       autoScan = null;
     }
 

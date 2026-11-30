@@ -2,8 +2,8 @@
 // content.js 가 진단 결과를 저장하고(structureHealth), 팝업이 경고로 보여 줍니다.
 // ⚠️ shared/ 파일의 최상위에는 function 선언과 var 만 씁니다 (이유는 shared/base.js 머리말).
 
-// 화면 구조 진단 영역별 팝업 표시 이름
-var AG_HEALTH_AREA_LABELS = { members: '멤버 수집', timeline: '타임라인 배지' };
+// 화면 구조 진단 영역별 팝업 표시 이름 (문구 키, shared/i18n.js)
+var AG_HEALTH_AREA_LABELS = { members: 'health.area.members', timeline: 'health.area.timeline' };
 
 // 화면 구조 진단에서 "사용자 링크"로 세지 않는 경로 (메뉴 링크가 많아 위 목록보다 넓음)
 var AG_NAV_PATHS = ['home', 'explore', 'notifications', 'messages', 'lists', 'bookmarks', 'settings', 'i',
@@ -22,7 +22,7 @@ function countProfileLinks(container) {
 
 // 확장 프로그램이 기대하는 화면 구조가 보이는지 진단.
 // - { area: 'members'|'timeline', ok: true }   정상
-// - { area, ok: false, message }                사용자 정보는 보이는데 기대한 구조가 없음 → X 구조 변경 의심
+// - { area, ok: false, message }                사용자 정보는 보이는데 기대한 구조가 없음 → X 구조 변경 의심 (message 는 문구 키)
 // - null                                        판단할 수 없음 (로딩 중, 트윗이 거의 없는 화면 등)
 function diagnoseStructure(doc, urlInfo, dialog) {
   if (!doc || !doc.querySelectorAll) return null;
@@ -34,10 +34,10 @@ function diagnoseMembersView(doc, dialog) {
   const suspect = message => ({ area: 'members', ok: false, message });
   const container = dialog || doc.querySelector('[data-testid="primaryColumn"], main[role="main"]');
   if (!container) {
-    return countProfileLinks(doc) >= 3 ? suspect('본문 영역(primaryColumn)을 찾지 못했습니다.') : null;
+    return countProfileLinks(doc) >= 3 ? suspect('health.noPrimaryColumn') : null;
   }
   if (container.querySelector('[data-testid="UserCell"]')) return { area: 'members', ok: true };
-  return countProfileLinks(container) >= 3 ? suspect('멤버 목록에서 사용자 셀(UserCell)을 찾지 못했습니다.') : null;
+  return countProfileLinks(container) >= 3 ? suspect('health.noUserCell') : null;
 }
 
 function diagnoseTimeline(doc) {
@@ -45,15 +45,16 @@ function diagnoseTimeline(doc) {
   const tweets = doc.querySelectorAll(AG_TWEET_SELECTOR);
   if (tweets.length === 0) {
     return doc.querySelectorAll('article').length >= 3
-      ? suspect('타임라인에서 트윗(article[data-testid="tweet"])을 찾지 못했습니다.')
+      ? suspect('health.noTweet')
       : null;
   }
   const hasAuthorName = Array.from(tweets).some(t => t.querySelector(AG_USER_NAME_SELECTOR));
   if (hasAuthorName) return { area: 'timeline', ok: true };
-  return tweets.length >= 3 ? suspect('트윗에서 작성자 이름 영역(User-Name)을 찾지 못했습니다.') : null;
+  return tweets.length >= 3 ? suspect('health.noUserName') : null;
 }
 
-// 팝업에 보여줄 구조 경고 (최근 maxAgeDays 일 안에 기록된 ok:false 항목)
+// 팝업에 보여줄 구조 경고 (최근 maxAgeDays 일 안에 기록된 ok:false 항목). label · message 는 문구 키
+// (예전 버전이 저장한 한국어 안내는 그대로: translate 가 사전에 없는 글자는 그대로 돌려줌)
 function getStructureWarnings(health, nowMs, maxAgeDays) {
   const now = typeof nowMs === 'number' ? nowMs : Date.now();
   const maxAgeMs = (maxAgeDays || 14) * 24 * 60 * 60 * 1000;
