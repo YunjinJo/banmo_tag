@@ -7,10 +7,11 @@
 // ==========================================
 
 // 배지 글자 스타일: 고를 수 있는 폰트와 화면 표시 이름, 리스트별로 덮어쓸 수 있는 항목
+// (표시 이름 중 'font.system' 은 문구 키라 팝업이 언어에 맞게 바꿈. 나머지는 폰트 이름 그대로)
 var AG_FONT_FAMILIES = ['system', "'Arial', sans-serif", "'Roboto', sans-serif", "'Noto Sans KR', sans-serif",
   "'Pretendard', sans-serif", 'monospace', "'Georgia', serif"];
 var AG_FONT_LABELS = {
-  'system': '시스템 기본',
+  'system': 'font.system',
   "'Arial', sans-serif": 'Arial',
   "'Roboto', sans-serif": 'Roboto',
   "'Noto Sans KR', sans-serif": 'Noto Sans KR',
@@ -244,8 +245,9 @@ function getHandleFromUserInfo(userInfoDiv) {
 }
 
 // 이름 영역 옆에 리스트 배지들을 붙임 (이미 붙인 배지는 지우고 새로 그림).
-// badgeSettings 는 공통 글자 스타일, displaySettings 는 표시 설정(보일 배지 수 · 말줄임 · 모양)
-function addBadges(userInfoDiv, lists, isMainAuthor, badgeSettings, displaySettings) {
+// badgeSettings 는 공통 글자 스타일, displaySettings 는 표시 설정(보일 배지 수 · 말줄임 · 모양),
+// lang 은 +N 툴팁의 언어 ('ko' | 'en', 없으면 한국어)
+function addBadges(userInfoDiv, lists, isMainAuthor, badgeSettings, displaySettings, lang) {
   const anchor = getBadgeAnchor(userInfoDiv);
   if (!anchor) return;
   const display = normalizeDisplaySettings(displaySettings);
@@ -278,7 +280,7 @@ function addBadges(userInfoDiv, lists, isMainAuthor, badgeSettings, displaySetti
     const more = document.createElement('span');
     more.className = isMainAuthor ? 'ag-badge-more' : 'ag-badge-more mini-badge';
     more.textContent = `+${hidden.length}`;
-    more.title = `banmo tag 리스트 ${all.length}개: ${all.join(', ')}`;
+    more.title = translate(lang, 'badge.moreTitle', { count: all.length, names: all.join(', ') });
     more.setAttribute('aria-label', more.title);
     wrapper.appendChild(more);
   }
@@ -295,8 +297,8 @@ function resetTweetStyle(tweet) {
 }
 
 // 트윗 하나 처리: 작성자(와 인용된 작성자)마다 배지, 원 작성자의 리스트 모드로 강조/흐리게.
-// handleMap 은 buildHandleMap 의 결과, badgeSettings 는 공통 글자 스타일, displaySettings 는 표시 설정
-function renderTweet(tweet, handleMap, badgeSettings, displaySettings) {
+// handleMap 은 buildHandleMap 의 결과, badgeSettings 는 공통 글자 스타일, displaySettings 는 표시 설정, lang 은 +N 툴팁의 언어
+function renderTweet(tweet, handleMap, badgeSettings, displaySettings, lang) {
   const userInfoDivs = tweet.querySelectorAll(AG_USER_NAME_SELECTOR);
   if (userInfoDivs.length === 0) return;
   const display = normalizeDisplaySettings(displaySettings);
@@ -324,7 +326,7 @@ function renderTweet(tweet, handleMap, badgeSettings, displaySettings) {
       });
     }
     // 인용 트윗 작성자 배지는 설정에서 끌 수 있음
-    if (isMainAuthor || display.quoteBadges) addBadges(userInfoDiv, lists, isMainAuthor, badgeSettings, display);
+    if (isMainAuthor || display.quoteBadges) addBadges(userInfoDiv, lists, isMainAuthor, badgeSettings, display, lang);
   });
 
   // 강조가 흐리게보다 우선

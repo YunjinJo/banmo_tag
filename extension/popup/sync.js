@@ -28,9 +28,7 @@ async function setupPermissionCheck() {
     } catch (err) {
       console.error('[banmo_tag] 권한 요청 실패:', err);
     }
-    showSyncStatus(granted
-      ? 'x.com 접근을 허용했습니다. 열려 있는 X 탭을 새로고침(F5)해주세요.'
-      : 'x.com 접근이 허용되지 않았습니다.', !granted);
+    showSyncStatus(() => t(granted ? 'perm.granted' : 'perm.denied'), !granted);
     refresh();
   });
 
@@ -43,8 +41,9 @@ async function setupPermissionCheck() {
 // X 탭에 요청 보내기
 // ==========================================
 
-const TAB_CONNECTION_ERROR = '페이지에 연결할 수 없습니다. 트위터 탭을 새로고침(F5) 해주세요.';
-const TAB_TIMEOUT_ERROR = '응답 시간이 초과되었습니다. 트위터 탭을 새로고침(F5) 후 다시 시도해주세요.';
+// 문구 키 (shared/i18n.js). X 탭 · background 가 돌려주는 안내도 키라서, 보여 줄 때 t() 로 바꿈
+const TAB_CONNECTION_ERROR = 'err.tabConnection';
+const TAB_TIMEOUT_ERROR = 'err.tabTimeout';
 
 // 탭의 content script 에 메시지를 보내고 응답을 기다림.
 // 연결 실패는 { connectionError: true }, 시간 초과는 { timeoutError: true }
@@ -88,11 +87,11 @@ async function getTargetTab() {
 }
 
 // 현재 X 탭에 요청을 보내고 응답을 받음. content script 가 없으면 한 번 넣고 다시 시도.
-// 연결·시간 초과 문제는 { error: '안내 문구' } 로 정리해서 반환
+// 연결·시간 초과 문제는 { error: 문구 키 } 로 정리해서 반환
 async function requestFromActiveTab(message) {
   const activeTab = await getTargetTab();
   if (IS_TAB_VIEW && !activeTab) {
-    return { error: '이 화면을 열 때 보던 X 탭을 찾을 수 없습니다. X 탭에서 팝업을 다시 열어주세요.' };
+    return { error: 'err.targetTabGone' };
   }
   const tabError = getSyncTabError(activeTab);
   if (tabError) return { error: tabError };
@@ -127,15 +126,18 @@ function setupSyncButtons() {
 
 // [현재 탭에서 가져오기]: 현재 화면의 멤버를 저장
 async function syncCurrentTab() {
-  showSyncStatus('데이터 수집 중...', false);
+  showSyncStatus(() => t('sync.collecting'), false);
   const response = await requestFromActiveTab({ action: 'scrapeNow' });
   if (response.error) {
-    showSyncStatus(response.error, true);
+    showSyncStatus(() => t(response.error), true);
   } else if (response.success) {
-    const detail = response.added > 0 ? `새로 ${response.added}명 추가` : '새 멤버 없음';
-    showSyncStatus(`'${response.listName}' 총 ${response.count}명 (${detail})`, false);
+    // 괄호 안 글자(detail)도 함수 안에서 만들어야 언어를 바꿀 때 같이 바뀜
+    showSyncStatus(() => {
+      const detail = response.added > 0 ? t('sync.added', { count: response.added }) : t('sync.noNew');
+      return t('sync.result', { name: response.listName, count: response.count, detail });
+    }, false);
   } else {
-    showSyncStatus(response.message || '리스트 멤버를 찾을 수 없습니다. 멤버 화면을 열어주세요.', true);
+    showSyncStatus(() => t(response.message || 'sync.noMembersFound'), true);
   }
 }
 
@@ -152,7 +154,7 @@ function setAutoScanUi(running) {
   const scanBtn = byId('auto-scan-btn');
   const resyncBtn = byId('resync-replace-btn');
   if (scanBtn) {
-    scanBtn.textContent = running ? '스캔 중지' : '끝까지 스캔';
+    setText(scanBtn, running ? 'sync.stopScan' : 'sync.autoScan');
     scanBtn.classList.toggle('scanning', running);
   }
   if (resyncBtn) resyncBtn.disabled = running;
@@ -166,10 +168,10 @@ async function onAutoScanClick() {
   }
   scanBtn.disabled = true;
   try {
-    showSyncStatus('멤버 화면을 맨 위부터 스캔합니다...', false, true);
+    showSyncStatus(() => t('scan.starting'), false, true);
     const response = await requestFromActiveTab({ action: 'autoScanStart' });
     if (response.error || !response.success) {
-      showSyncStatus(response.error || response.message || '스캔을 시작하지 못했습니다.', true);
+      showSyncStatus(() => t(response.error || response.message || 'scan.startFailed'), true);
       return;
     }
   } finally {
@@ -199,7 +201,9 @@ async function pollAutoScan() {
     for (;;) {
       status = await requestFromActiveTab({ action: 'autoScanStatus' });
       if (status.error || !status.success || status.state !== 'running') break;
-      showSyncStatus(`'${status.listName}' 멤버 화면을 스크롤하며 확인 중... ${status.seenCount}명`, false, true);
+      // status 는 다음 확인 때 바뀌므로 지금 값을 붙잡아 둠 (언어를 바꿔 다시 그릴 때도 이 값)
+      const progress = { name: status.listName, count: status.seenCount };
+      showSyncStatus(() => t('scan.progress', progress), false, true);
       await new Promise(resolve => setTimeout(resolve, AUTO_SCAN_POLL_MS));
     }
   } finally {
@@ -213,16 +217,16 @@ async function pollAutoScan() {
 // 보여 준 뒤 X 탭에 알려서 다음에 팝업을 열 때 또 보여 주지 않음 (확인 상자에 답하기 전에 팝업이 닫히면 다음에 다시 보여 줌)
 async function showAutoScanResult(status) {
   if (status.error) {
-    showSyncStatus(status.error, true);
+    showSyncStatus(() => t(status.error), true);
     return;
   }
   if (status.state === 'done') {
     await replaceSyncCurrentTab({ afterScan: true });
   } else if (status.state === 'idle') {
-    showSyncStatus('스캔이 멈췄습니다. 멤버 화면에서 다시 시도해주세요.', true);
+    showSyncStatus(() => t('scan.stoppedRetry'), true);
     return;
   } else {
-    showSyncStatus(status.message || '스캔이 멈췄습니다.', status.state === 'failed');
+    showSyncStatus(() => t(status.message || 'scan.stopped'), status.state === 'failed');
   }
   await requestFromActiveTab({ action: 'autoScanReported' });
 }
@@ -232,40 +236,37 @@ async function showAutoScanResult(status) {
 async function replaceSyncCurrentTab({ afterScan = false } = {}) {
   const preview = await requestFromActiveTab({ action: 'replacePreview' });
   if (preview.error || !preview.success) {
-    showSyncStatus(preview.error || preview.message || '뺀 멤버 정리를 준비하지 못했습니다.', true);
+    showSyncStatus(() => t(preview.error || preview.message || 'replace.prepareFailed'), true);
     return;
   }
   if (preview.removed.length === 0 && preview.added === 0) {
-    const done = afterScan ? '끝까지 스캔했습니다. ' : '';
-    showSyncStatus(`${done}'${preview.listName}' 멤버 목록이 이미 최신입니다. (${preview.seenCount}명)`, false);
+    showSyncStatus(() => t(afterScan ? 'replace.upToDateAfterScan' : 'replace.upToDate', { name: preview.listName, count: preview.seenCount }), false);
     return;
   }
   if (afterScan) hideSyncStatus();
-  if (!await askConfirm(buildReplaceConfirmText(preview, afterScan), '교체')) return;
+  if (!await askConfirm(() => buildReplaceConfirmText(preview, afterScan), 'replace.confirmOk')) return;
 
   const saved = await requestFromActiveTab({ action: 'replaceNow' });
   if (saved.error || !saved.success) {
-    showSyncStatus(saved.error || saved.message || '뺀 멤버 정리에 실패했습니다.', true);
+    showSyncStatus(() => t(saved.error || saved.message || 'replace.failed'), true);
     return;
   }
-  showSyncStatus(`'${saved.listName}' 멤버를 교체했습니다. 총 ${saved.count}명 (추가 ${saved.added}명, 삭제 ${saved.removedCount}명)`, false);
+  showSyncStatus(() => t('replace.done', { name: saved.listName, count: saved.count, added: saved.added, removed: saved.removedCount }), false);
 }
 
 // 교체 확인 문구 (삭제될 핸들 일부를 보여 주고, 절반 이상 삭제되면 강하게 경고)
 // afterScan: [끝까지 스캔]으로 맨 위부터 끝까지 읽은 뒤 (스크롤 안내 대신 스캔 결과라고 알림)
 function buildReplaceConfirmText(preview, afterScan = false) {
   const removed = preview.removed || [];
-  const shown = removed.slice(0, 5).join(', ') + (removed.length > 5 ? ` 외 ${removed.length - 5}명` : '');
+  const shown = removed.slice(0, 5).join(', ') + (removed.length > 5 ? t('replace.more', { count: removed.length - 5 }) : '');
   const lines = [];
   if (preview.previousCount > 0 && removed.length * 2 >= preview.previousCount) {
-    lines.push(afterScan
-      ? `⚠️ 저장된 ${preview.previousCount}명 중 절반 이상이 삭제됩니다. X 리스트의 멤버 수와 맞는지 확인하세요.`
-      : `⚠️ 저장된 ${preview.previousCount}명 중 절반 이상이 삭제됩니다. 멤버 화면을 끝까지 스크롤했는지 꼭 확인하세요.`);
+    lines.push(t(afterScan ? 'replace.warnHalfAfterScan' : 'replace.warnHalf', { count: preview.previousCount }));
   }
-  if (afterScan) lines.push('멤버 화면을 맨 위부터 끝까지 스캔했습니다.');
-  lines.push(`'${preview.listName}' 멤버를 이번에 멤버 화면에서 확인한 ${preview.seenCount}명으로 교체합니다.`);
-  lines.push(`삭제 ${removed.length}명${removed.length ? ': ' + shown : ''} / 추가 ${preview.added}명`);
-  if (!afterScan) lines.push('화면에 한 번도 나오지 않은 멤버는 삭제되니, 목록을 끝까지 스크롤한 뒤 진행하세요.');
+  if (afterScan) lines.push(t('replace.scannedAll'));
+  lines.push(t('replace.willReplace', { name: preview.listName, count: preview.seenCount }));
+  lines.push(t('replace.summary', { removed: removed.length, shown: removed.length ? ': ' + shown : '', added: preview.added }));
+  if (!afterScan) lines.push(t('replace.scrollFirst'));
   return lines.join('\n');
 }
 
@@ -274,6 +275,7 @@ function buildReplaceConfirmText(preview, afterScan = false) {
 // ==========================================
 
 function renderHealthWarning(health) {
+  lastStructureHealth = health === undefined ? null : health;
   const el = byId('health-warning');
   if (!el) return;
   el.textContent = '';
@@ -285,15 +287,15 @@ function renderHealthWarning(health) {
   }
 
   const title = document.createElement('strong');
-  title.textContent = 'X 화면 구조가 바뀌었을 수 있습니다';
+  title.textContent = t('health.title');
   el.appendChild(title);
   warnings.forEach((w) => {
     const line = document.createElement('div');
-    line.textContent = `• ${w.label}: ${w.message} (${new Date(w.at).toLocaleString()})`;
+    line.textContent = `• ${t(w.label)}: ${t(w.message)} (${new Date(w.at).toLocaleString(uiSettings.language)})`;
     el.appendChild(line);
   });
   const hint = document.createElement('div');
-  hint.textContent = '수집이나 배지가 동작하지 않으면 확장 프로그램 업데이트가 필요합니다.';
+  hint.textContent = t('health.hint');
   el.appendChild(hint);
   el.style.display = 'block';
 }

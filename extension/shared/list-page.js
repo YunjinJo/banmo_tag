@@ -62,32 +62,32 @@ function getActiveTabText(root) {
   return tab ? tab.textContent.trim() : null;
 }
 
-// 지금 화면에서 멤버를 수집하면 안 되는 이유. 수집해도 되면 null
+// 지금 화면에서 멤버를 수집하면 안 되는 이유 (안내 문구 키, shared/i18n.js). 수집해도 되면 null
 // - 리스트 주소가 아님 (좋아요/재게시 목록 등 무관한 창 배제)
 // - 리스트 팔로워 화면 (팔로워는 멤버가 아님)
 // - "추천" 탭 (멤버가 아닌 추천 계정)
 // - 자동 수집은 멤버 화면(또는 멤버 창)에서, 탭이 있다면 "구성원" 탭일 때만
 function getScrapeBlockReason(urlInfo, root, dialog, isManual) {
-  if (!urlInfo) return '리스트 페이지가 아닙니다. 리스트의 멤버 화면에서 시도해주세요.';
-  if (urlInfo.isFollowers) return '리스트 팔로워는 멤버가 아니므로 수집하지 않습니다.';
+  if (!urlInfo) return 'err.notListPage';
+  if (urlInfo.isFollowers) return 'err.followers';
 
   const activeTab = getActiveTabText(root);
   if (activeTab && AG_SUGGESTED_TAB_NAMES.indexOf(activeTab) !== -1) {
-    return '"추천" 탭에서는 수집하지 않습니다. "구성원" 탭을 선택해주세요.';
+    return 'err.suggestedTab';
   }
 
   if (!isManual) {
-    if (!urlInfo.isMembers && !dialog) return '자동 수집은 리스트 멤버 화면에서만 동작합니다.';
-    if (activeTab && AG_MEMBER_TAB_NAMES.indexOf(activeTab) === -1) return '"구성원" 탭에서만 자동 수집합니다.';
+    if (!urlInfo.isMembers && !dialog) return 'err.autoMembersOnly';
+    if (activeTab && AG_MEMBER_TAB_NAMES.indexOf(activeTab) === -1) return 'err.autoMembersTabOnly';
   }
   return null;
 }
 
-// 팝업 [가져오기] 대상 탭 검사. 문제가 없으면 null.
+// 팝업 [가져오기] 대상 탭 검사. 문제가 없으면 null, 있으면 안내 문구 키.
 // tabs 권한이 없어서 X 가 아닌 탭은 url 이 비어 있음 → "X 페이지가 아님"으로 안내
 function getSyncTabError(tab) {
-  if (!tab || tab.id === undefined || tab.id === null) return '활성화된 탭을 찾을 수 없습니다.';
-  if (!tab.url || !AG_X_URL_RE.test(tab.url)) return '현재 탭이 X(Twitter) 페이지가 아닙니다.';
+  if (!tab || tab.id === undefined || tab.id === null) return 'err.noActiveTab';
+  if (!tab.url || !AG_X_URL_RE.test(tab.url)) return 'err.notXTab';
   return null;
 }
 

@@ -1,5 +1,6 @@
 // background.js — 백그라운드 (크롬: 서비스 워커, 파이어폭스: 이벤트 페이지)
 //   content script 가 보낸 멤버 저장·교체 요청을 순서대로 처리하고, 설치/업데이트 때 저장 데이터를 정리합니다.
+//   저장 실패 안내(message)는 문구 키(shared/i18n.js)로 돌려주고, 팝업이 고른 언어로 바꿔 보여 줍니다.
 // 공통 로직(applyListSave, applyListReplace, sanitizeListsObject 등)은 shared/ 에 있습니다.
 // - 크롬: manifest 의 background.service_worker 로 이 파일만 실행되므로 importScripts 로 shared/ 파일을 불러옴
 // - 파이어폭스: background.scripts(manifest.firefox.json)로 shared/ 파일이 먼저 실행되고, 이벤트 페이지에는 importScripts 가 없음
@@ -7,6 +8,7 @@
 if (typeof importScripts === 'function') {
   importScripts(
     'shared/base.js',
+    'shared/i18n.js',
     'shared/list-names.js',
     'shared/list-data.js',
     'shared/list-page.js',
@@ -103,9 +105,29 @@ async function replaceListMembers(rawListName, seenMembers, listId, followRename
 // 이벤트
 // ==========================================
 
+// 확장 프로그램 아이콘에 마우스를 올리면 보이는 이름을 팝업 [설정]의 언어로 (manifest 의 default_title 은 한국어).
+// 브라우저를 다시 열면 manifest 값으로 돌아가므로 시작할 때마다 다시 정함
+async function applyActionTitle(rawUiSettings) {
+  let uiSettings = rawUiSettings;
+  if (uiSettings === undefined) uiSettings = (await chrome.storage.local.get(['uiSettings'])).uiSettings;
+  const title = translate(normalizeUiSettings(uiSettings).language, 'app.title');
+  await chrome.action.setTitle({ title });
+}
+
+function refreshActionTitle(rawUiSettings) {
+  applyActionTitle(rawUiSettings).catch(err => console.warn('Action title error:', err));
+}
+
+chrome.runtime.onStartup.addListener(() => refreshActionTitle());
+
+chrome.storage.onChanged.addListener((changes, namespace) => {
+  if (namespace === 'local' && changes.uiSettings) refreshActionTitle(changes.uiSettings.newValue || null);
+});
+
 // 설치·업데이트 때 기존 데이터에 태그 붙은 이름이나 시스템 단어 리스트가 섞여 있으면 정리
 chrome.runtime.onInstalled.addListener(() => {
   console.log('banmo_tag 확장 프로그램이 설치/업데이트되었습니다.');
+  refreshActionTitle();
   enqueue(async () => {
     const result = await chrome.storage.local.get(['lists']);
     if (!result.lists) return;

@@ -3,33 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="color-scheme" content="light dark">
-  <title>banmo tag 설정</title>
+  <title>banmo tag</title>
   <!-- 저장된 테마를 첫 화면 전에 적용 (깜빡임 방지). 다른 스크립트보다 먼저 -->
   <script src="theme.js"></script>
   <!-- 타임라인 배지 모양 (X 페이지와 같은 파일). [설정]의 미리보기가 실제 배지와 똑같이 보이도록 -->
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="popup/popup.css">
 </head>
+<!--
+  화면 글자는 shared/i18n.js 의 문구 사전에서 채웁니다 (팝업 [설정] → 언어).
+  data-i18n="키" 는 글자, data-i18n-rich 는 **굵게** 가 섞인 글자, data-i18n-title · data-i18n-aria-label · data-i18n-placeholder 는 그 속성.
+  사전에 없는 키를 적으면 `node scripts/validate.js` 가 알려 줍니다.
+-->
 <body>
   <div id="app" class="app">
     <header class="header">
       <h1><img src="icons/icon32.png" alt="" width="22" height="22"> banmo tag</h1>
       <div class="header-actions">
-        <button id="settings-btn" type="button" class="icon-btn" title="설정 (배지 순서 · 표시 방식)" aria-label="설정" aria-haspopup="dialog" aria-controls="settings-sheet">
+        <button id="settings-btn" type="button" class="icon-btn" data-i18n-title="header.settings.title" data-i18n-aria-label="header.settings" aria-haspopup="dialog" aria-controls="settings-sheet">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
-        <button id="open-tab-btn" type="button" class="icon-btn" title="새 탭에서 열기" aria-label="새 탭에서 열기">
+        <button id="open-tab-btn" type="button" class="icon-btn" data-i18n-title="header.openTab" data-i18n-aria-label="header.openTab">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
         </button>
-        <button id="menu-btn" type="button" class="icon-btn" title="메뉴" aria-label="메뉴" aria-haspopup="menu" aria-expanded="false" aria-controls="app-menu">
+        <button id="menu-btn" type="button" class="icon-btn" data-i18n-title="header.menu" data-i18n-aria-label="header.menu" aria-haspopup="menu" aria-expanded="false" aria-controls="app-menu">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>
         </button>
       </div>
-      <div id="app-menu" class="menu" role="menu" aria-label="메뉴" hidden>
-        <button id="export-btn" type="button" class="menu-item" role="menuitem">백업 파일로 내보내기</button>
-        <button id="import-btn" type="button" class="menu-item" role="menuitem">백업 파일 가져오기</button>
+      <div id="app-menu" class="menu" role="menu" data-i18n-aria-label="header.menu" hidden>
+        <button id="export-btn" type="button" class="menu-item" role="menuitem" data-i18n="menu.export"></button>
+        <button id="import-btn" type="button" class="menu-item" role="menuitem" data-i18n="menu.import"></button>
         <div class="menu-sep" role="separator"></div>
-        <button id="reset-btn" type="button" class="menu-item danger" role="menuitem">모든 리스트 초기화</button>
+        <button id="reset-btn" type="button" class="menu-item danger" role="menuitem" data-i18n="menu.reset"></button>
       </div>
       <input type="file" id="import-file" accept=".json" hidden>
     </header>
@@ -37,124 +42,120 @@
     <div id="health-warning" class="notice warn" role="status" style="display:none;"></div>
 
     <div id="permission-warning" class="notice warn" role="status" style="display:none;">
-      <strong>x.com 접근 권한이 꺼져 있습니다</strong>
-      <div>이 브라우저에서 banmo tag 의 x.com 접근이 허용되지 않아 멤버 수집과 배지가 동작하지 않습니다.</div>
-      <button id="grant-permission-btn" type="button" class="btn primary small">x.com 접근 허용</button>
+      <strong data-i18n="perm.title"></strong>
+      <div data-i18n="perm.body"></div>
+      <button id="grant-permission-btn" type="button" class="btn primary small" data-i18n="perm.grant"></button>
     </div>
 
-    <div id="firefox-note" class="notice info" style="display:none;">
-      파이어폭스에서는 팝업에서 파일·색상 선택 창을 열면 팝업이 닫혀 버려서, 백업과 "다른 색" 선택은 새 탭에서 열립니다.
-    </div>
+    <div id="firefox-note" class="notice info" style="display:none;" data-i18n="firefox.note"></div>
 
-    <div class="tabs" role="tablist" aria-label="화면">
-      <button id="tab-lists" type="button" class="tab" role="tab" aria-selected="true" aria-controls="panel-lists">리스트</button>
-      <button id="tab-style" type="button" class="tab" role="tab" aria-selected="false" aria-controls="panel-style" tabindex="-1">기본 스타일</button>
-      <button id="tab-help" type="button" class="tab" role="tab" aria-selected="false" aria-controls="panel-help" tabindex="-1">도움말</button>
+    <div class="tabs" role="tablist" data-i18n-aria-label="tabs.label">
+      <button id="tab-lists" type="button" class="tab" role="tab" aria-selected="true" aria-controls="panel-lists" data-i18n="tabs.lists"></button>
+      <button id="tab-style" type="button" class="tab" role="tab" aria-selected="false" aria-controls="panel-style" tabindex="-1" data-i18n="tabs.style"></button>
+      <button id="tab-help" type="button" class="tab" role="tab" aria-selected="false" aria-controls="panel-help" tabindex="-1" data-i18n="tabs.help"></button>
     </div>
 
     <!-- 리스트 탭 -->
     <section id="panel-lists" class="panel" role="tabpanel" aria-labelledby="tab-lists">
       <div class="actions-row">
-        <button id="sync-current-tab-btn" type="button" class="btn primary big wait"
-          title="지금 보고 있는 X 리스트 멤버 화면에서 멤버를 가져옵니다.">
+        <button id="sync-current-tab-btn" type="button" class="btn primary big wait" data-i18n-title="sync.importNow.title">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>
-          현재 탭에서 가져오기
+          <span data-i18n="sync.importNow"></span>
         </button>
-        <button id="auto-scan-btn" type="button" class="btn big"
-          title="X 멤버 화면을 맨 위부터 끝까지 자동으로 스크롤하며 멤버를 모두 읽고, 끝나면 뺀 멤버 정리 미리보기를 보여 줍니다.">끝까지 스캔</button>
-        <button id="resync-replace-btn" type="button" class="btn wait row-full"
-          title="이번에 멤버 화면에서 확인한 멤버로 저장 목록을 교체합니다. X 리스트에서 뺀 멤버가 자동으로 지워지지 않았을 때 씁니다.">뺀 멤버 정리</button>
+        <!-- 글자는 popup/sync.js setAutoScanUi 가 [끝까지 스캔] ↔ [스캔 중지] 로 바꿈 -->
+        <button id="auto-scan-btn" type="button" class="btn big" data-i18n-title="sync.autoScan.title" data-i18n="sync.autoScan"></button>
+        <button id="resync-replace-btn" type="button" class="btn wait row-full" data-i18n-title="sync.cleanup.title" data-i18n="sync.cleanup"></button>
       </div>
 
       <div class="list-table">
         <div class="table-head">
-          <h2>내 리스트 <span id="list-count" class="num"></span></h2>
+          <h2><span data-i18n="list.heading"></span> <span id="list-count" class="num"></span></h2>
           <div class="section-head-actions">
-            <select id="list-sort" class="pill-select" aria-label="리스트 정렬">
-              <option value="name">이름순</option>
-              <option value="members">멤버 수</option>
-              <option value="priority">배지 순서</option>
+            <select id="list-sort" class="pill-select" data-i18n-aria-label="list.sort">
+              <option value="name" data-i18n="list.sort.name"></option>
+              <option value="members" data-i18n="list.sort.members"></option>
+              <option value="priority" data-i18n="list.sort.priority"></option>
             </select>
-            <button id="toggle-manual-add-btn" type="button" class="btn small" aria-expanded="false" aria-controls="manual-add-form">+ 추가</button>
+            <!-- 글자는 popup/manual-add.js 가 [+ 추가] ↔ [닫기] 로 바꿈 -->
+            <button id="toggle-manual-add-btn" type="button" class="btn small" aria-expanded="false" aria-controls="manual-add-form" data-i18n="list.add"></button>
           </div>
         </div>
 
         <div id="manual-add-form" class="manual-form" style="display:none;">
           <label class="field">
-            <span class="field-label">리스트 이름</span>
-            <input type="text" id="manual-name" class="input" placeholder="예: 주요 인물">
+            <span class="field-label" data-i18n="common.listName"></span>
+            <input type="text" id="manual-name" class="input" data-i18n-placeholder="manual.namePlaceholder">
           </label>
           <label class="field">
-            <span class="field-label">멤버 핸들</span>
-            <textarea id="manual-members" class="input" placeholder="@elonmusk, @openai (쉼표나 줄바꿈으로 구분)"></textarea>
+            <span class="field-label" data-i18n="manual.members"></span>
+            <textarea id="manual-members" class="input" data-i18n-placeholder="manual.membersPlaceholder"></textarea>
           </label>
           <div class="manual-form-row">
-            <input type="color" id="manual-color" class="color-input" value="#0b74c4" aria-label="배지 색">
-            <select id="manual-mode" class="select" aria-label="타임라인 표시">
-              <option value="normal">배지만</option>
-              <option value="highlight">강조</option>
-              <option value="dim">흐리게</option>
+            <input type="color" id="manual-color" class="color-input" value="#0b74c4" data-i18n-aria-label="common.badgeColor">
+            <select id="manual-mode" class="select" data-i18n-aria-label="common.timelineDisplay">
+              <option value="normal" data-i18n="mode.normal"></option>
+              <option value="highlight" data-i18n="mode.highlight"></option>
+              <option value="dim" data-i18n="mode.dim"></option>
             </select>
-            <button id="manual-save-btn" type="button" class="btn primary">저장</button>
+            <button id="manual-save-btn" type="button" class="btn primary" data-i18n="common.save"></button>
           </div>
         </div>
 
         <div id="list-columns" class="list-columns" aria-hidden="true" hidden>
-          <span>리스트</span>
-          <span class="num">멤버</span>
+          <span data-i18n="list.col.list"></span>
+          <span class="num" data-i18n="list.col.members"></span>
         </div>
         <div id="list-container" class="list-container">
-          <div class="empty-state">로딩 중...</div>
+          <div class="empty-state" data-i18n="list.loading"></div>
         </div>
       </div>
-      <p id="list-hint" class="hint-line" hidden>줄을 누르면 배지 색 · 글자 · 표시 방식을 바꿀 수 있습니다.</p>
+      <p id="list-hint" class="hint-line" hidden data-i18n="list.hint"></p>
 
       <!-- 제작자 크레딧 (새 탭에서 열림) -->
       <p class="credit">
-        Made by <a id="credit-author" href="https://x.com/YunjinJo98" target="_blank" rel="noopener noreferrer" title="제작자 X 프로필 (x.com/YunjinJo98)">YURO</a>
+        Made by <a id="credit-author" href="https://x.com/YunjinJo98" target="_blank" rel="noopener noreferrer" data-i18n-title="credit.author">YURO</a>
         <span aria-hidden="true">·</span>
-        <a id="credit-github" href="https://github.com/YunjinJo/banmo_tag" target="_blank" rel="noopener noreferrer" title="GitHub 저장소 (github.com/YunjinJo/banmo_tag)">GitHub</a>
+        <a id="credit-github" href="https://github.com/YunjinJo/banmo_tag" target="_blank" rel="noopener noreferrer" data-i18n-title="credit.github">GitHub</a>
       </p>
     </section>
 
     <!-- 기본 스타일 탭 -->
     <section id="panel-style" class="panel" role="tabpanel" aria-labelledby="tab-style" hidden>
       <div class="card">
-        <h2>화면 테마</h2>
-        <div class="segmented" role="radiogroup" aria-label="화면 테마">
-          <label><input type="radio" name="theme" id="theme-system" value="system" checked><span>시스템</span></label>
-          <label><input type="radio" name="theme" id="theme-light" value="light"><span>라이트</span></label>
-          <label><input type="radio" name="theme" id="theme-dark" value="dark"><span>다크</span></label>
+        <h2 data-i18n="theme.heading"></h2>
+        <div class="segmented" role="radiogroup" data-i18n-aria-label="theme.heading">
+          <label><input type="radio" name="theme" id="theme-system" value="system" checked><span data-i18n="theme.system"></span></label>
+          <label><input type="radio" name="theme" id="theme-light" value="light"><span data-i18n="theme.light"></span></label>
+          <label><input type="radio" name="theme" id="theme-dark" value="dark"><span data-i18n="theme.dark"></span></label>
         </div>
-        <p class="hint">시스템을 고르면 운영체제의 라이트/다크 설정을 따라 바뀝니다.</p>
+        <p class="hint" data-i18n="theme.hint"></p>
       </div>
 
       <div id="badge-settings-body" class="card">
-        <h2>배지 기본 글자 스타일</h2>
-        <p class="hint">모든 리스트 배지에 쓰입니다. 리스트를 누르면 그 리스트만 따로 정할 수 있고, 따로 정하지 않은 항목은 여기 설정을 따릅니다.</p>
+        <h2 data-i18n="badge.heading"></h2>
+        <p class="hint" data-i18n="badge.hint"></p>
         <div class="setting-row">
-          <label class="field-label" for="badge-text-color">글자 색</label>
+          <label class="field-label" for="badge-text-color" data-i18n="badge.textColor"></label>
           <input type="color" id="badge-text-color" class="color-input" value="#ffffff">
         </div>
         <div class="setting-row">
-          <label class="field-label" for="badge-font-size">글자 크기</label>
+          <label class="field-label" for="badge-font-size" data-i18n="badge.fontSize"></label>
           <select id="badge-font-size" class="select"></select>
         </div>
         <div class="setting-row">
-          <label class="field-label" for="badge-font-family">폰트</label>
+          <label class="field-label" for="badge-font-family" data-i18n="badge.font"></label>
           <select id="badge-font-family" class="select"></select>
         </div>
         <div class="preview-row">
           <div>
-            <span class="field-label">미리보기</span>
+            <span class="field-label" data-i18n="common.preview"></span>
             <span id="badge-preview" class="badge-chip">SAMPLE</span>
           </div>
-          <button id="badge-reset-btn" type="button" class="btn small">기본값</button>
+          <button id="badge-reset-btn" type="button" class="btn small" data-i18n="badge.reset"></button>
         </div>
         <div class="setting-row">
           <span id="badge-custom-count" class="field-label"></span>
-          <button id="badge-apply-all-btn" type="button" class="btn small"
-            title="리스트별로 따로 정한 글자 스타일을 지우고, 모든 리스트가 위의 공통 스타일을 쓰게 합니다.">모든 리스트에 적용</button>
+          <button id="badge-apply-all-btn" type="button" class="btn small" data-i18n-title="badge.applyAll.title" data-i18n="badge.applyAll"></button>
         </div>
       </div>
     </section>
@@ -162,44 +163,45 @@
     <!-- 도움말 탭 -->
     <section id="panel-help" class="panel" role="tabpanel" aria-labelledby="tab-help" hidden>
       <div class="card">
-        <h2>멤버 가져오기</h2>
+        <h2 data-i18n="help.collect.heading"></h2>
         <ul class="guide">
-          <li>X(Twitter) 리스트의 <strong>멤버 화면</strong>을 열면 보이는 멤버를 자동으로 저장합니다. 스크롤하면 새로 보이는 멤버도 이어서 저장됩니다.</li>
-          <li><strong>[현재 탭에서 가져오기]</strong>: 지금 보고 있는 멤버 화면에서 바로 가져옵니다.</li>
-          <li><strong>[끝까지 스캔]</strong>: 멤버 화면을 맨 위부터 끝까지 자동으로 스크롤하며 멤버를 모두 읽고, 끝나면 뺀 멤버를 보여 주는 확인 창이 뜹니다. 팝업을 닫아도 계속되고, X 화면을 직접 스크롤하거나 <strong>[스캔 중지]</strong>를 누르면 멈춥니다.</li>
-          <li>X 리스트에서 뺀 멤버는 멤버 화면을 <strong>맨 위부터 끝까지</strong> 보면 자동으로 지워집니다. 지워지지 않았다면 끝까지 스크롤한 뒤 <strong>[뺀 멤버 정리]</strong>를 누르세요.</li>
-          <li><strong>[+ 추가]</strong>로 리스트 이름과 핸들을 직접 입력해 만들 수도 있습니다.</li>
+          <li data-i18n-rich="help.collect.1"></li>
+          <li data-i18n-rich="help.collect.2"></li>
+          <li data-i18n-rich="help.collect.3"></li>
+          <li data-i18n-rich="help.collect.4"></li>
+          <li data-i18n-rich="help.collect.5"></li>
         </ul>
       </div>
       <div class="card">
-        <h2>배지와 리스트 설정</h2>
+        <h2 data-i18n="help.badges.heading"></h2>
         <ul class="guide">
-          <li>타임라인에서 리스트 멤버의 이름 옆에 배지가 붙습니다. 배지가 많으면 앞의 몇 개만 보이고(기본 3개) 나머지는 <strong>+N</strong>으로 묶이며, 마우스를 올리면 모든 리스트 이름이 보입니다.</li>
-          <li>리스트 줄을 누르면 설정 창이 열립니다. 배지 색, 글자 크기·폰트·색, 타임라인 표시(<strong>배지만</strong> / <strong>강조</strong>: 왼쪽에 색 띠 / <strong>흐리게</strong>: 사진·본문을 흐리게)를 바꾸고, 멤버를 보거나 지울 수 있습니다.</li>
-          <li>리스트 이름은 설정 창의 <strong>[이름 바꾸기]</strong>로 바꿉니다. X 에서 바꾼 이름은 다음에 멤버를 가져올 때 따라 바뀝니다.</li>
+          <li data-i18n-rich="help.badges.1"></li>
+          <li data-i18n-rich="help.badges.2"></li>
+          <li data-i18n-rich="help.badges.3"></li>
         </ul>
       </div>
       <div class="card">
-        <h2>설정 (⚙)</h2>
+        <h2 data-i18n="help.settings.heading"></h2>
         <ul class="guide">
-          <li>오른쪽 위 <strong>⚙</strong> 버튼을 누르면 설정 창이 열립니다. 바꾼 내용은 X 탭에 바로 반영됩니다.</li>
-          <li><strong>배지 순서</strong>: 위에 있는 리스트의 배지가 먼저 붙고, 배지가 넘치면 아래쪽 리스트부터 +N 으로 묶입니다. 강조 리스트가 여럿이면 가장 위 리스트의 색 띠가 보입니다. ▲ ▼ 를 누르거나 줄을 끌어서 옮기고, <strong>[이름순으로 되돌리기]</strong>로 되돌립니다.</li>
-          <li><strong>타임라인 배지 표시</strong>: 보일 배지 수(숫자로 적음, 0 이면 모두), 긴 이름 줄이기(…)와 줄일 길이(글자 수), 배지 모양(둥글게 / 각지게), 인용 트윗 작성자 배지, 흐리게 정도를 정합니다. 아래 미리보기에서 바로 확인할 수 있습니다.</li>
-          <li>리스트 표의 정렬을 <strong>배지 순서</strong>로 바꾸면 리스트가 같은 순서로 보입니다.</li>
+          <li data-i18n-rich="help.settings.1"></li>
+          <li data-i18n-rich="help.settings.language"></li>
+          <li data-i18n-rich="help.settings.2"></li>
+          <li data-i18n-rich="help.settings.3"></li>
+          <li data-i18n-rich="help.settings.4"></li>
         </ul>
       </div>
       <div class="card">
-        <h2>기본 스타일</h2>
+        <h2 data-i18n="help.style.heading"></h2>
         <ul class="guide">
-          <li><strong>[기본 스타일]</strong> 탭에서 화면 테마(시스템 / 라이트 / 다크)와 모든 배지의 기본 글자 색·크기·폰트를 정합니다. 설정 창에서 따로 정하지 않은 항목은 이 설정을 따릅니다.</li>
-          <li><strong>[모든 리스트에 적용]</strong>을 누르면 리스트마다 따로 정한 글자 스타일을 지우고 이 설정으로 통일합니다.</li>
+          <li data-i18n-rich="help.style.1"></li>
+          <li data-i18n-rich="help.style.2"></li>
         </ul>
       </div>
       <div class="card">
-        <h2>백업 · 문제 해결</h2>
+        <h2 data-i18n="help.backup.heading"></h2>
         <ul class="guide">
-          <li>오른쪽 위 <strong>⋯ 메뉴</strong>에서 백업 파일로 내보내기·가져오기(병합 / 덮어쓰기)를 할 수 있습니다. 그 옆 <strong>↗</strong> 버튼은 이 화면을 새 탭에서 엽니다.</li>
-          <li>배지가 안 보이면 X 탭을 새로고침(F5)해 보세요. 확장 프로그램을 설치하거나 업데이트하기 전에 열려 있던 탭에는 바로 적용되지 않을 수 있습니다.</li>
+          <li data-i18n-rich="help.backup.1"></li>
+          <li data-i18n-rich="help.backup.2"></li>
         </ul>
       </div>
     </section>
@@ -215,8 +217,9 @@
         <span id="sheet-count" class="muted"></span>
       </div>
       <div class="sheet-head-actions">
-        <button id="sheet-rename-toggle-btn" type="button" class="btn small" aria-expanded="false" aria-controls="sheet-name-input">이름 바꾸기</button>
-        <button id="sheet-close-btn" type="button" class="icon-btn round" aria-label="닫기" title="닫기">
+        <!-- 글자는 popup/sheet.js renderSheet 가 [이름 바꾸기] ↔ [닫기] 로 바꿈 -->
+        <button id="sheet-rename-toggle-btn" type="button" class="btn small" aria-expanded="false" aria-controls="sheet-name-input" data-i18n="sheet.rename"></button>
+        <button id="sheet-close-btn" type="button" class="icon-btn round" data-i18n-aria-label="common.close" data-i18n-title="common.close">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
@@ -224,74 +227,84 @@
     <div id="sheet-body" class="sheet-body"></div>
   </section>
 
-  <!-- 설정 시트 (머리글의 ⚙ 버튼): 배지 순서 · 타임라인 배지 표시 (popup/settings.js) -->
+  <!-- 설정 시트 (머리글의 ⚙ 버튼): 언어 · 배지 순서 · 타임라인 배지 표시 (popup/settings.js, 언어는 popup/ui-settings.js) -->
   <section id="settings-sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
     <div class="sheet-handle" aria-hidden="true"></div>
     <div class="sheet-head">
-      <h2 id="settings-title" class="sheet-heading">설정</h2>
-      <button id="settings-close-btn" type="button" class="icon-btn round" aria-label="닫기" title="닫기">
+      <h2 id="settings-title" class="sheet-heading" data-i18n="settings.heading"></h2>
+      <button id="settings-close-btn" type="button" class="icon-btn round" data-i18n-aria-label="common.close" data-i18n-title="common.close">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
     <div class="sheet-body">
       <div class="card">
-        <h2 id="priority-title">배지 순서</h2>
-        <p class="hint">위에 있는 리스트의 배지가 이름 옆에 먼저 붙습니다. 배지가 많으면 아래쪽 리스트부터 +N 으로 묶이고, 강조 리스트가 여럿이면 가장 위 리스트의 색 띠가 보입니다. ▲ ▼ 를 누르거나 줄을 끌어서 옮기세요.</p>
-        <ol id="priority-list" class="priority-list" aria-labelledby="priority-title"></ol>
-        <div class="setting-row">
-          <span id="priority-state" class="field-label"></span>
-          <button id="priority-reset-btn" type="button" class="btn small">이름순으로 되돌리기</button>
+        <h2 id="language-title" data-i18n="settings.language"></h2>
+        <!-- 언어 이름은 그 언어로 적고 번역하지 않음 (shared/i18n.js AG_LANGUAGE_NAMES) -->
+        <div class="segmented" role="radiogroup" aria-labelledby="language-title" aria-describedby="language-hint">
+          <label><input type="radio" name="language" id="language-ko" value="ko" checked><span lang="ko">한국어</span></label>
+          <label><input type="radio" name="language" id="language-en" value="en"><span lang="en">English</span></label>
         </div>
-        <p class="hint">순서를 정한 뒤 새로 가져온 리스트는 맨 뒤에 붙습니다.</p>
+        <p id="language-hint" class="hint" data-i18n="settings.language.hint"></p>
       </div>
 
       <div class="card">
-        <h2>타임라인 배지 표시</h2>
+        <h2 id="priority-title" data-i18n="priority.heading"></h2>
+        <p class="hint" data-i18n="priority.hint"></p>
+        <ol id="priority-list" class="priority-list" aria-labelledby="priority-title"></ol>
         <div class="setting-row">
-          <label class="field-label" for="display-max-badges">보일 배지 수</label>
+          <span id="priority-state" class="field-label"></span>
+          <button id="priority-reset-btn" type="button" class="btn small" data-i18n="priority.reset"></button>
+        </div>
+        <p class="hint" data-i18n="priority.newAtEnd"></p>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="display.heading"></h2>
+        <div class="setting-row">
+          <label class="field-label" for="display-max-badges" data-i18n="display.maxBadges"></label>
           <span class="number-field">
             <input type="number" id="display-max-badges" class="input number-input" min="0" max="10" step="1" inputmode="numeric" aria-describedby="display-max-badges-hint">
-            <span class="number-unit" aria-hidden="true">개</span>
+            <span class="number-unit" aria-hidden="true" data-i18n="display.maxBadges.unit"></span>
           </span>
         </div>
-        <p id="display-max-badges-hint" class="hint">0 이면 모두 보입니다. 넘치는 리스트는 배지 순서가 뒤인 것부터 +N 하나로 묶이고, +N 에 마우스를 올리면 모든 리스트 이름이 보입니다.</p>
+        <p id="display-max-badges-hint" class="hint" data-i18n="display.maxBadges.hint"></p>
         <div class="setting-row">
-          <label class="field-label" for="display-ellipsis">긴 이름 줄이기 (…)</label>
+          <label class="field-label" for="display-ellipsis" data-i18n="display.ellipsis"></label>
           <input type="checkbox" id="display-ellipsis" class="switch" role="switch">
         </div>
         <div class="setting-row">
-          <label class="field-label" for="display-name-width">줄일 길이</label>
+          <label class="field-label" for="display-name-width" data-i18n="display.nameWidth"></label>
           <span class="number-field">
-            <span class="number-unit" aria-hidden="true">약</span>
+            <span class="number-unit" aria-hidden="true" data-i18n="display.nameWidth.before"></span>
             <input type="number" id="display-name-width" class="input number-input" min="4" max="30" step="1" inputmode="numeric">
-            <span class="number-unit" aria-hidden="true">글자</span>
+            <span class="number-unit" aria-hidden="true" data-i18n="display.nameWidth.after"></span>
           </span>
         </div>
         <div class="setting-row">
-          <span id="display-shape-label" class="field-label">배지 모양</span>
+          <span id="display-shape-label" class="field-label" data-i18n="display.shape"></span>
           <div class="segmented" role="radiogroup" aria-labelledby="display-shape-label">
-            <label><input type="radio" name="display-shape" id="display-shape-round" value="round" checked><span>둥글게</span></label>
-            <label><input type="radio" name="display-shape" id="display-shape-square" value="square"><span>각지게</span></label>
+            <label><input type="radio" name="display-shape" id="display-shape-round" value="round" checked><span data-i18n="display.shape.round"></span></label>
+            <label><input type="radio" name="display-shape" id="display-shape-square" value="square"><span data-i18n="display.shape.square"></span></label>
           </div>
         </div>
         <div class="setting-row">
-          <label class="field-label" for="display-quote-badges">인용 트윗 작성자에게도 배지</label>
+          <label class="field-label" for="display-quote-badges" data-i18n="display.quoteBadges"></label>
           <input type="checkbox" id="display-quote-badges" class="switch" role="switch" checked>
         </div>
         <div class="setting-row">
-          <span id="display-dim-label" class="field-label">흐리게 정도</span>
+          <span id="display-dim-label" class="field-label" data-i18n="display.dim"></span>
           <div class="segmented" role="radiogroup" aria-labelledby="display-dim-label">
-            <label><input type="radio" name="display-dim" id="display-dim-light" value="light"><span>약하게</span></label>
-            <label><input type="radio" name="display-dim" id="display-dim-normal" value="normal" checked><span>보통</span></label>
-            <label><input type="radio" name="display-dim" id="display-dim-strong" value="strong"><span>진하게</span></label>
+            <label><input type="radio" name="display-dim" id="display-dim-light" value="light"><span data-i18n="display.dim.light"></span></label>
+            <label><input type="radio" name="display-dim" id="display-dim-normal" value="normal" checked><span data-i18n="display.dim.normal"></span></label>
+            <label><input type="radio" name="display-dim" id="display-dim-strong" value="strong"><span data-i18n="display.dim.strong"></span></label>
           </div>
         </div>
         <div class="field">
-          <span class="field-label">미리보기</span>
-          <div id="display-preview" class="display-preview" aria-label="타임라인 미리보기"></div>
+          <span class="field-label" data-i18n="common.preview"></span>
+          <div id="display-preview" class="display-preview" data-i18n-aria-label="display.previewLabel"></div>
         </div>
         <div class="setting-row end">
-          <button id="display-reset-btn" type="button" class="btn small">표시 설정 기본값</button>
+          <button id="display-reset-btn" type="button" class="btn small" data-i18n="display.reset"></button>
         </div>
       </div>
     </div>
@@ -300,34 +313,35 @@
   <!-- 가져오기 방식 선택 -->
   <div id="import-choice" class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="import-choice-text">
     <div class="modal-card">
-      <div id="import-choice-text">파일을 가져올 방식을 선택하세요.</div>
+      <div id="import-choice-text" data-i18n="import.default"></div>
       <div class="modal-actions">
-        <button id="import-cancel-btn" type="button" class="btn">취소</button>
-        <button id="import-replace-btn" type="button" class="btn danger-solid">덮어쓰기</button>
-        <button id="import-merge-btn" type="button" class="btn primary">병합</button>
+        <button id="import-cancel-btn" type="button" class="btn" data-i18n="common.cancel"></button>
+        <button id="import-replace-btn" type="button" class="btn danger-solid" data-i18n="import.replace"></button>
+        <button id="import-merge-btn" type="button" class="btn primary" data-i18n="import.merge"></button>
       </div>
     </div>
   </div>
 
-  <!-- 확인 상자 (브라우저 confirm() 대신) -->
+  <!-- 확인 상자 (브라우저 confirm() 대신). 문구와 [확인] 글자는 popup/core.js askConfirm 이 채움 -->
   <div id="confirm-box" class="modal-layer" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text">
     <div class="modal-card">
       <div id="confirm-text"></div>
       <div class="modal-actions">
-        <button id="confirm-cancel-btn" type="button" class="btn">취소</button>
-        <button id="confirm-ok-btn" type="button" class="btn danger-solid">확인</button>
+        <button id="confirm-cancel-btn" type="button" class="btn" data-i18n="common.cancel"></button>
+        <button id="confirm-ok-btn" type="button" class="btn danger-solid" data-i18n="common.ok"></button>
       </div>
     </div>
   </div>
 
   <div id="sync-status" class="sync-status" style="display:none;">
     <span id="sync-status-text" class="sync-status-text" role="status"></span>
-    <button id="sync-status-close-btn" type="button" class="sync-status-close" aria-label="안내 닫기" title="닫기">
+    <button id="sync-status-close-btn" type="button" class="sync-status-close" data-i18n-aria-label="status.close" data-i18n-title="common.close">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
 
   <script src="shared/base.js"></script>
+  <script src="shared/i18n.js"></script>
   <script src="shared/list-names.js"></script>
   <script src="shared/list-data.js"></script>
   <script src="shared/list-page.js"></script>

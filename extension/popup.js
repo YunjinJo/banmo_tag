@@ -6,10 +6,10 @@
 //
 //   theme.js               첫 화면 전에 테마 적용 (<head> 에서 가장 먼저)
 //   shared/*.js            공통 로직 (cleanListName, sanitizeListsObject, applyBadgeStyle … 목록은 shared/base.js 머리말)
-//   popup/core.js          상태 · 작은 도우미(byId, makeElement) · 공통 UI(상태 메시지, 확인 상자) · 리스트 저장 큐(updateLists)
+//   popup/core.js          상태 · 작은 도우미(byId, makeElement, t: 문구 키 → 지금 언어) · 공통 UI(상태 메시지, 확인 상자) · 리스트 저장 큐(updateLists)
 //   popup/tab-view.js      새 탭에서 열기 · 파이어폭스 팝업 우회
 //   popup/nav.js           탭 · ⋯ 메뉴
-//   popup/ui-settings.js   화면 설정 (테마 · 리스트 정렬)
+//   popup/ui-settings.js   화면 설정 (테마 · 리스트 정렬 · 언어: 화면 글자를 shared/i18n.js 사전으로 채움)
 //   popup/sync.js          X 탭 연동: x.com 접근 권한 · [현재 탭에서 가져오기] · [뺀 멤버 정리] · X 화면 구조 경고
 //   popup/backup.js        백업 · 복원 · 초기화
 //   popup/manual-add.js    직접 리스트 추가
@@ -23,10 +23,16 @@
 
 document.addEventListener('DOMContentLoaded', () => {
   if (!SHARED_LOADED) {
-    document.body.textContent = '공통 코드(shared/)를 불러오지 못했습니다. chrome://extensions 에서 banmo tag 를 새로고침해주세요.';
+    // 문구 사전(shared/i18n.js)도 못 읽었으므로 두 언어로 바로 적음
+    document.body.textContent = '공통 코드(shared/)를 불러오지 못했습니다. chrome://extensions 에서 banmo tag 를 새로고침해주세요. / ' +
+      'Could not load the shared code (shared/). Please reload banmo tag in chrome://extensions.';
     console.error('[banmo_tag] shared/*.js not loaded');
     return;
   }
+
+  // 화면 글자 채우기: 저장소를 읽기 전에 지난번 언어로 먼저 (loadUiSettings 가 저장된 언어와 다르면 다시 그림)
+  uiSettings = normalizeUiSettings({ ...uiSettings, language: readCachedLanguage() });
+  applyLanguage();
 
   // 팝업을 열면 아이콘의 ✔ 알림 지우기
   chrome.action.setBadgeText({ text: '' }).catch(() => {});
@@ -62,11 +68,14 @@ document.addEventListener('DOMContentLoaded', () => {
       displaySettings = normalizeDisplaySettings(changes.displaySettings.newValue);
       applyDisplaySettingsUI();
     }
-    // 다른 창(새 탭 화면 등)에서 테마·정렬을 바꾼 경우
+    // 다른 창(새 탭 화면 등)에서 테마·정렬·언어를 바꾼 경우.
+    // 언어가 바뀌었으면 applyUiSettingsUI 가 이미 다시 그렸고, 이 창에서 바꾼 정렬은 saveUiSetting 이 그렸으므로
+    // 정렬만 다른 창에서 바뀌었을 때 리스트 표를 다시 그림 (같은 화면을 두 번 그리지 않게)
     if (changes.uiSettings) {
+      const previousSort = uiSettings.listSort;
       uiSettings = normalizeUiSettings(changes.uiSettings.newValue);
-      applyUiSettingsUI();
-      renderLists(renderedLists);
+      const redrawn = applyUiSettingsUI();
+      if (!redrawn && uiSettings.listSort !== previousSort) renderLists(renderedLists);
     }
   });
 

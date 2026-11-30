@@ -29,6 +29,7 @@
       "matches": ["*://*.x.com/*", "*://*.twitter.com/*"],
       "js": [
         "shared/base.js",
+        "shared/i18n.js",
         "shared/list-names.js",
         "shared/list-data.js",
         "shared/list-page.js",

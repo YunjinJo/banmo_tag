@@ -9,6 +9,9 @@ describe('공통 코드(shared/*.js) 심볼 무결성 검증', () => {
       'base.js': [
         debounce, mergeHandles, isHexColor, isValidMode, getHandleFromProfileHref, getBrowserKind, parseHandles
       ],
+      'i18n.js': [
+        normalizeLanguage, formatMessage, translate, setRichText, setTranslatedText, applyTranslations
+      ],
       'list-names.js': [
         isSystemListName, isValidListName, cleanListName, isFallbackListName, getManualListNameError
       ],
@@ -53,7 +56,8 @@ describe('공통 코드(shared/*.js) 심볼 무결성 검증', () => {
       AG_X_URL_RE, AG_HEADING_SELECTOR, AG_LIST_NAME_SOURCES, AG_AUTO_SCAN_DEFAULTS, AG_FONT_FAMILIES, AG_FONT_LABELS, AG_LIST_STYLE_KEYS,
       AG_TWEET_SELECTOR, AG_USER_NAME_SELECTOR, AG_DEFAULT_DISPLAY_SETTINGS, AG_DISPLAY_NUMBER_RANGES,
       AG_BADGE_RADII, AG_DIM_OPACITY, AG_DIM_TARGET_SELECTOR, AG_BACKUP_APP,
-      AG_HEALTH_AREA_LABELS, AG_NAV_PATHS, AG_THEMES, AG_LIST_SORTS, AG_MODE_LABELS, AG_SWATCH_COLORS
+      AG_HEALTH_AREA_LABELS, AG_NAV_PATHS, AG_THEMES, AG_LIST_SORTS, AG_MODE_LABELS, AG_SWATCH_COLORS,
+      AG_LANGUAGES, AG_DEFAULT_LANGUAGE, AG_LANGUAGE_NAMES, AG_I18N_ATTRIBUTES, AG_MESSAGES
     ];
     constants.forEach((value, i) => assert(value !== undefined && value !== null, `${i + 1}번째 상수`));
     assertEqual(typeof AG_DEFAULT_BADGE_SETTINGS, 'object');

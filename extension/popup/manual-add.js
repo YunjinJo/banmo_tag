@@ -13,7 +13,7 @@ function setupManualAdd() {
 
   const setFormOpen = (open) => {
     form.style.display = open ? 'flex' : 'none';
-    toggleBtn.textContent = open ? '닫기' : '+ 추가';
+    setText(toggleBtn, open ? 'common.close' : 'list.add');
     toggleBtn.setAttribute('aria-expanded', String(open));
     if (open) nameInput.focus();
   };
@@ -25,14 +25,14 @@ function setupManualAdd() {
     const listName = rawName ? cleanListName(rawName) : '';
     const nameError = getManualListNameError(listName);
     if (nameError) {
-      showSyncStatus(nameError, true);
+      showSyncStatus(() => t(nameError), true);
       nameInput.focus();
       return;
     }
 
     const handles = parseHandles(membersInput.value);
     if (handles.length === 0) {
-      showSyncStatus('올바른 멤버 핸들을 1개 이상 입력해주세요. (영문/숫자/_ 최대 15자)', true);
+      showSyncStatus(() => t('manual.badHandles'), true);
       membersInput.focus();
       return;
     }
@@ -44,9 +44,7 @@ function setupManualAdd() {
     });
     if (!saved || !outcome) return;
 
-    showSyncStatus(outcome.created
-      ? `'${listName}' 리스트가 저장되었습니다! (${outcome.total}명)`
-      : `기존 '${listName}' 리스트에 추가했습니다. (${outcome.total}명, 색상/모드는 유지)`, false);
+    showSyncStatus(() => t(outcome.created ? 'manual.created' : 'manual.merged', { name: listName, count: outcome.total }), false);
     nameInput.value = '';
     membersInput.value = '';
     setFormOpen(false);

@@ -253,8 +253,15 @@ describe('트윗에 배지 그리기 (getHandleFromUserInfo, addBadges, renderTw
     assertDeepEqual(badgeTexts(tweet), ['가', '나', '다']);
     const more = tweet.querySelector('.ag-badge-more');
     assertEqual(more.textContent, '+1');
-    assert(more.title.includes('가, 나, 다, 라'), more.title);
+    assertEqual(more.title, 'banmo tag 리스트 4개: 가, 나, 다, 라');
     assertEqual(more.getAttribute('aria-label'), more.title);
+  });
+
+  it('addBadges: "+N" 툴팁은 고른 언어로 (lang)', () => {
+    const tweet = makeTweet(['alice']);
+    const lists = ['가', '나', '다', '라'].map(name => ({ name, color: '#1d9bf0', mode: 'normal' }));
+    addBadges(tweet.querySelector(AG_USER_NAME_SELECTOR), lists, true, settings, undefined, 'en');
+    assertEqual(tweet.querySelector('.ag-badge-more').title, 'banmo tag lists (4): 가, 나, 다, 라');
   });
 
   it('renderTweet: 리스트 멤버의 트윗에 배지를 붙이고 처리 표시를 남김. 멤버가 아니면 배지 없음', () => {
@@ -269,6 +276,14 @@ describe('트윗에 배지 그리기 (getHandleFromUserInfo, addBadges, renderTw
     renderTweet(stranger, map, settings);
     assertDeepEqual(badgeTexts(stranger), []);
     assertEqual(stranger.dataset.agProcessed, '@zed');
+  });
+
+  it('renderTweet: 언어(lang)를 "+N" 툴팁까지 넘김', () => {
+    const lists = {};
+    ['가', '나', '다', '라'].forEach((name) => { lists[name] = { color: '#1d9bf0', mode: 'normal', members: ['@alice'] }; });
+    const tweet = makeTweet(['alice']);
+    renderTweet(tweet, buildHandleMap(lists), settings, undefined, 'en');
+    assertEqual(tweet.querySelector('.ag-badge-more').title, 'banmo tag lists (4): 가, 나, 다, 라');
   });
 
   it('renderTweet: 강조 모드는 왼쪽 테두리, 흐리게 모드는 data-ag-dim, 둘 다면 강조가 우선', () => {

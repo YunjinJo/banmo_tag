@@ -266,8 +266,8 @@ describe('직접 추가한 리스트는 "X"·"Home" 같은 이름도 허용 (man
   it('getManualListNameError: 빈 이름·50자 초과만 거부', () => {
     assertEqual(getManualListNameError('X'), null);
     assertEqual(getManualListNameError('리스트'), null);
-    assertEqual(getManualListNameError('   '), '리스트 이름을 입력해주세요.');
-    assertEqual(getManualListNameError('가'.repeat(51)), '리스트 이름은 50자 이하로 입력해주세요.');
+    assertEqual(getManualListNameError('   '), 'err.nameEmpty');
+    assertEqual(getManualListNameError('가'.repeat(51)), 'err.nameTooLong');
   });
 });
 
@@ -388,7 +388,8 @@ describe('팝업에서 리스트 이름 바꾸기 (renameList)', () => {
     assertEqual(renameList(lists, '친구', '친구').success, false);
     const taken = renameList(lists, '친구', '동료');
     assertEqual(taken.success, false);
-    assert(taken.message.includes('이미 있습니다'), '이미 있는 이름이라고 알려야 함');
+    assertEqual(taken.message, 'err.nameTaken', '이미 있는 이름이라고 알려야 함');
+    assertEqual(taken.name, '동료', '안내 문구의 {name}');
     assertEqual(renameList(lists, '없는 리스트', '새 이름').success, false);
     assertEqual(JSON.stringify(lists), before);
   });

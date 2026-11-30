@@ -111,11 +111,11 @@ function mergeManualMembers(target, source) {
   target.manualMembers = mergeHandles(target.manualMembers, source.manualMembers);
 }
 
-// 저장·교체에 쓸 리스트 이름과 멤버 검사. 실패하면 { error }, 성공하면 { cleanedName, members }
+// 저장·교체에 쓸 리스트 이름과 멤버 검사. 실패하면 { error: 안내 문구 키 }, 성공하면 { cleanedName, members }
 function prepareIncomingMembers(rawListName, incomingMembers, emptyMessage) {
   const cleanedName = cleanListName(rawListName);
   if (isSystemListName(cleanedName)) {
-    return { error: '시스템 단어는 리스트 이름으로 저장할 수 없습니다.' };
+    return { error: 'err.systemName' };
   }
   const members = (Array.isArray(incomingMembers) ? incomingMembers : [])
     .filter(m => typeof m === 'string' && AG_HANDLE_RE.test(m));
@@ -141,9 +141,9 @@ function prepareListEntry(lists, cleanedName, listId, followRename) {
 // 자동 수집 결과 저장: 기존 멤버에 새 멤버를 더함 (background.js 에서 사용)
 // options.followRename: 같은 listId 가 다른 이름으로 저장돼 있으면 이번 이름으로 바꿈 (X 에서 리스트 이름이 바뀐 경우.
 //   이름을 믿을 만한 곳에서 읽었을 때만 넘김. 색·표시 방식·글자 스타일·멤버는 그대로)
-// 반환: { success, lists, listName, count, added, noChange } 또는 { success: false, message }
+// 반환: { success, lists, listName, count, added, noChange } 또는 { success: false, message: 안내 문구 키 }
 function applyListSave(rawLists, rawListName, incomingMembers, listId, options) {
-  const incoming = prepareIncomingMembers(rawListName, incomingMembers, '저장할 멤버가 없습니다.');
+  const incoming = prepareIncomingMembers(rawListName, incomingMembers, 'err.noMembersToSave');
   if (incoming.error) return { success: false, message: incoming.error };
 
   const followRename = !!(options && options.followRename);
@@ -174,8 +174,7 @@ function applyListSave(rawLists, rawListName, incomingMembers, listId, options) 
 // - 입력을 바꾸지 않고 새 lists 를 반환하므로 미리보기에도 그대로 사용 가능
 // - options.followRename: applyListSave 와 같음
 function applyListReplace(rawLists, rawListName, seenMembers, listId, options) {
-  const incoming = prepareIncomingMembers(rawListName, seenMembers,
-    '확인한 멤버가 없습니다. 리스트의 멤버 화면을 열어 끝까지 스크롤해주세요.');
+  const incoming = prepareIncomingMembers(rawListName, seenMembers, 'err.noSeenMembers');
   if (incoming.error) return { success: false, message: incoming.error };
 
   const lists = sanitizeListsObject(JSON.parse(JSON.stringify(rawLists || {}))).newLists;
@@ -243,17 +242,18 @@ function applyManualAdd(lists, listName, handles, color, mode) {
 
 // 팝업에서 리스트 이름 바꾸기: 색·표시 방식·글자 스타일·멤버·listId 는 그대로 새 이름으로 옮김.
 // customName: true 를 붙여, 이후 X 에서 읽은 이름으로 덮어쓰지 않고 "X"·"Home" 같은 이름도 정리 과정에서 지워지지 않게 함.
-// 반환: { success: true, name } 또는 { success: false, message } (실패하면 lists 를 바꾸지 않음)
+// 반환: { success: true, name } 또는 { success: false, message: 안내 문구 키, name? } (실패하면 lists 를 바꾸지 않음).
+// 팝업은 translate(lang, message, 반환값) 으로 보여 줌 (err.nameTaken 의 {name})
 function renameList(lists, fromName, rawNewName) {
   const entry = lists && lists[fromName];
-  if (!entry) return { success: false, message: '리스트를 찾을 수 없습니다.' };
+  if (!entry) return { success: false, message: 'err.listNotFound' };
 
   const trimmed = String(rawNewName || '').trim();
   const name = trimmed ? cleanListName(trimmed) : '';
   const nameError = getManualListNameError(name);
   if (nameError) return { success: false, message: nameError };
-  if (name === fromName) return { success: false, message: '지금 이름과 같습니다.' };
-  if (lists[name]) return { success: false, message: `'${name}' 리스트가 이미 있습니다. 다른 이름을 입력해주세요.` };
+  if (name === fromName) return { success: false, message: 'err.sameName' };
+  if (lists[name]) return { success: false, message: 'err.nameTaken', name };
 
   delete lists[fromName];
   lists[name] = entry;

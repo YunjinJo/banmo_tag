@@ -25,8 +25,8 @@ describe('리스트 URL 파싱 및 수집 차단 정책 (parseListUrl & getScrap
 
   it('비리스트 페이지 및 팔로워(/followers) 페이지는 자동/수동 모두 차단 사유 반환', () => {
     sandbox.innerHTML = '<div></div>';
-    assert(getScrapeBlockReason(parseListUrl('/home'), sandbox, null, true) !== null, '비리스트 페이지 차단');
-    assert(getScrapeBlockReason(parseListUrl('/i/lists/123/followers'), sandbox, null, true) !== null, '팔로워 뷰 차단');
+    assertEqual(getScrapeBlockReason(parseListUrl('/home'), sandbox, null, true), 'err.notListPage', '비리스트 페이지 차단');
+    assertEqual(getScrapeBlockReason(parseListUrl('/i/lists/123/followers'), sandbox, null, true), 'err.followers', '팔로워 뷰 차단');
   });
 
   it('"추천" 또는 "Suggested" 탭이 활성화된 경우 자동/수동 모두 차단 사유 반환', () => {
@@ -37,14 +37,14 @@ describe('리스트 URL 파싱 및 수집 차단 정책 (parseListUrl & getScrap
     `;
     const dlg = sandbox.querySelector('#dlg');
     const urlInfo = parseListUrl('/i/lists/123/members');
-    assert(getScrapeBlockReason(urlInfo, dlg, dlg, false) !== null, '자동 수집 추천 탭 차단');
-    assert(getScrapeBlockReason(urlInfo, dlg, dlg, true) !== null, '수동 수집 추천 탭 차단');
+    assertEqual(getScrapeBlockReason(urlInfo, dlg, dlg, false), 'err.suggestedTab', '자동 수집 추천 탭 차단');
+    assertEqual(getScrapeBlockReason(urlInfo, dlg, dlg, true), 'err.suggestedTab', '수동 수집 추천 탭 차단');
   });
 
   it('일반 리스트 타임라인(/i/lists/:id, 모달 없음)은 자동 수집 차단, 수동 수집은 허용(null)', () => {
     sandbox.innerHTML = '<div id="main"></div>';
     const urlInfo = parseListUrl('/i/lists/123');
-    assert(getScrapeBlockReason(urlInfo, sandbox, null, false) !== null, '일반 타임라인 자동 수집 차단');
+    assertEqual(getScrapeBlockReason(urlInfo, sandbox, null, false), 'err.autoMembersOnly', '일반 타임라인 자동 수집 차단');
     assertEqual(getScrapeBlockReason(urlInfo, sandbox, null, true), null);
   });
 
@@ -62,12 +62,13 @@ describe('리스트 URL 파싱 및 수집 차단 정책 (parseListUrl & getScrap
 
 describe('팝업 [가져오기] 대상 탭 검사 (getSyncTabError)', () => {
   it('탭 자체가 없을 때만 "활성화된 탭을 찾을 수 없습니다"', () => {
-    assertEqual(getSyncTabError(undefined), '활성화된 탭을 찾을 수 없습니다.');
+    assertEqual(getSyncTabError(undefined), 'err.noActiveTab');
   });
 
   it('url 이 없는 탭(tabs 권한 없음 → X 가 아닌 탭)은 "X 페이지가 아닙니다"로 안내', () => {
-    assertEqual(getSyncTabError({ id: 3 }), '현재 탭이 X(Twitter) 페이지가 아닙니다.');
-    assertEqual(getSyncTabError({ id: 3, url: 'https://example.com/' }), '현재 탭이 X(Twitter) 페이지가 아닙니다.');
+    assertEqual(getSyncTabError({ id: 3 }), 'err.notXTab');
+    assertEqual(getSyncTabError({ id: 3, url: 'https://example.com/' }), 'err.notXTab');
+    assertEqual(translate('ko', getSyncTabError({ id: 3 })), '현재 탭이 X(Twitter) 페이지가 아닙니다.', '팝업은 문구 키를 고른 언어로 보여 줌');
   });
 
   it('x.com / twitter.com 탭은 통과(null)', () => {

@@ -260,6 +260,27 @@ async function poll(fn, timeoutMs = 10000, interval = 300) {
         ? { names, more: more.textContent, quoteBadges } : null;
     }));
     record('타임라인: 배지 순서 · 보일 배지 수(1개 + "+2") · 인용 배지 끔 반영', !!display, JSON.stringify(display));
+
+    // 3-2. 언어: [설정] 창에서 English 를 고르면 팝업이 바로 영어로 바뀌어 저장되고, 타임라인 "+N" 툴팁도 새로고침 없이 영어로
+    await popup.click('#language-en');
+    const english = await poll(() => popup.evaluate(async () => {
+      const { uiSettings } = await chrome.storage.local.get(['uiSettings']);
+      const state = {
+        lang: document.documentElement.lang,
+        tab: document.getElementById('tab-lists').textContent,
+        heading: document.getElementById('settings-title').textContent,
+        saved: uiSettings && uiSettings.language
+      };
+      return state.lang === 'en' && state.tab === 'Lists' && state.heading === 'Settings' && state.saved === 'en' ? state : null;
+    }));
+    record('설정 창: 언어 English → 팝업이 바로 영어로 바뀌고 저장', !!english, JSON.stringify(english));
+    const moreTitle = await poll(() => timeline.evaluate(() => {
+      const more = document.querySelector('[data-fixture-id="t-alice"] .ag-badge-more');
+      return more && more.title === 'banmo tag lists (3): 친구, 가, 나' ? more.title : null;
+    }));
+    record('타임라인: "+N" 툴팁도 영어로 (새로고침 없이)', !!moreTitle, String(moreTitle));
+    await popup.click('#language-ko');
+    await poll(() => popup.evaluate(() => document.getElementById('tab-lists').textContent === '리스트' || null));
     await popup.click('#settings-close-btn');
     await popup.evaluate(() => chrome.storage.local.remove('displaySettings'));
 

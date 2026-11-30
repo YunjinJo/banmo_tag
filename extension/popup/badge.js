@@ -13,13 +13,22 @@ function fillSizeOptions(select, selected) {
   });
 }
 
+// 폰트 이름 중 'font.system'(시스템 기본)은 문구 키라 지금 언어로, 나머지는 폰트 이름 그대로 (t 가 그대로 돌려줌)
 function fillFontOptions(select, selected) {
   AG_FONT_FAMILIES.forEach((font) => {
-    const opt = makeElement('option', null, AG_FONT_LABELS[font] || font);
+    const opt = makeElement('option', null, t(AG_FONT_LABELS[font] || font));
     opt.value = font;
     opt.selected = font === selected;
     select.appendChild(opt);
   });
+}
+
+// 언어를 바꾸면 [기본 스타일] 탭의 폰트 목록을 새 이름으로 (시트의 목록은 시트를 다시 그릴 때 새로 만듦)
+function refillFontOptions() {
+  const select = byId('badge-font-family');
+  if (!select) return;
+  select.textContent = '';
+  fillFontOptions(select, badgeSettings.fontFamily);
 }
 
 // 공통 설정 영역의 "개별 스타일 N개" 안내
@@ -27,7 +36,7 @@ function updateCustomStyleCount() {
   const label = byId('badge-custom-count');
   if (!label) return;
   const count = countListsWithStyle(renderedLists);
-  label.textContent = count > 0 ? `개별 스타일을 쓰는 리스트 ${count}개` : '모든 리스트가 공통 스타일 사용 중';
+  label.textContent = count > 0 ? t('badge.customCount', { count }) : t('badge.allCommon');
 }
 
 // 공통 설정 [모든 리스트에 적용]: 리스트별 글자 스타일을 모두 지워 공통 스타일을 쓰게 함
@@ -35,14 +44,14 @@ async function applyCommonStyleToAll() {
   const result = await chrome.storage.local.get(['lists']);
   const count = countListsWithStyle(result.lists || {});
   if (count === 0) {
-    showSyncStatus('이미 모든 리스트가 공통 스타일을 사용하고 있습니다.', false);
+    showSyncStatus(() => t('badge.alreadyCommon'), false);
     return;
   }
-  if (!await askConfirm(`리스트 ${count}개의 개별 글자 스타일을 지우고, 모든 리스트에 공통 스타일을 적용할까요?`, '모두 적용')) return;
+  if (!await askConfirm(() => t('badge.applyAllConfirm', { count }), 'badge.applyAllOk')) return;
   const ok = await updateLists((l) => {
     clearAllListStyles(l);
   });
-  if (ok) showSyncStatus(`모든 리스트에 공통 스타일을 적용했습니다. (개별 스타일 ${count}개 해제)`, false);
+  if (ok) showSyncStatus(() => t('badge.appliedAll', { count }), false);
 }
 
 async function loadBadgeSettings() {
@@ -54,7 +63,7 @@ async function loadBadgeSettings() {
 // 컬러 피커는 드래그하는 동안 input 이벤트가 계속 일어나므로 묶어서 저장
 const saveBadgeSettings = debounce(() => {
   chrome.storage.local.set({ badgeSettings }).catch((err) => {
-    showSyncStatus('배지 설정 저장에 실패했습니다.', true);
+    showSyncStatus(() => t('badge.saveFailed'), true);
     console.error(err);
   });
 }, 150);

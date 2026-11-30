@@ -125,7 +125,7 @@ test.describe('팝업 기본 동작', () => {
 
     const lists = await getLists(serviceWorker);
     expect(lists['테크']).toEqual({ color: '#ff0055', mode: 'highlight', members: ['@a', '@b', '@c'] });
-    await expect(listCard(popup, '테크').locator('.list-count')).toHaveText('3명');
+    await expect(listCard(popup, '테크').locator('.list-count .sr-only')).toHaveText('3명');
   });
 
   test('"X" 같은 이름도 직접 추가할 수 있고, 팝업을 다시 열어도 남아 있음', async ({ context, extensionId, serviceWorker }) => {
@@ -161,7 +161,9 @@ test.describe('팝업 기본 동작', () => {
     await expect(friend.locator('.list-custom')).toHaveText('개별 스타일');
     await expect(friend).not.toContainText('강조');
     await expect(listCard(popup, 'AI').locator('.list-custom')).toHaveCount(0);
-    await expect(listCard(popup, 'AI').locator('.list-count')).toHaveText('4명'); // 화면에는 4, 읽기 프로그램에는 "4명"
+    // 화면에는 4, 읽기 프로그램에는 "4명" (숫자는 aria-hidden, 읽는 글자는 sr-only)
+    await expect(listCard(popup, 'AI').locator('.list-count [aria-hidden="true"]')).toHaveText('4');
+    await expect(listCard(popup, 'AI').locator('.list-count .sr-only')).toHaveText('4명');
     await expect(popup.locator('#list-columns')).toBeVisible();
     await expect(popup.locator('#list-hint')).toBeVisible();
     await expect(friend.locator('.list-name')).toHaveCSS('background-color', 'rgb(200, 23, 77)');
@@ -169,7 +171,7 @@ test.describe('팝업 기본 동작', () => {
 
     await popup.selectOption('#list-sort', 'members');
     await expect(popup.locator('.list-name')).toHaveText(['뉴스', 'AI', '친구']); // 5명, 4명, 3명
-    await expect.poll(async () => (await getStorage(serviceWorker, ['uiSettings'])).uiSettings).toEqual({ theme: 'system', listSort: 'members' });
+    await expect.poll(async () => (await getStorage(serviceWorker, ['uiSettings'])).uiSettings).toEqual({ theme: 'system', listSort: 'members', language: 'ko' });
 
     const again = await openPopup(context, extensionId);
     await expect(again.locator('#list-sort')).toHaveValue('members');
@@ -216,7 +218,7 @@ test.describe('화면 테마 (시스템 / 라이트 / 다크)', () => {
     await popup.locator('#theme-dark').check();
     await expect(popup.locator('html')).toHaveAttribute('data-theme', 'dark');
     expect(await bg(popup)).toBe('rgb(15, 15, 17)');
-    await expect.poll(async () => (await getStorage(serviceWorker, ['uiSettings'])).uiSettings).toEqual({ theme: 'dark', listSort: 'name' });
+    await expect.poll(async () => (await getStorage(serviceWorker, ['uiSettings'])).uiSettings).toEqual({ theme: 'dark', listSort: 'name', language: 'ko' });
 
     // 다시 열 때: popup.js 가 chrome.storage 를 읽기 전(theme.js 시점)에 이미 다크여야 함 (깜빡임 없음)
     const again = await context.newPage();
@@ -241,6 +243,20 @@ test.describe('화면 테마 (시스템 / 라이트 / 다크)', () => {
     await setStorage(serviceWorker, { uiSettings: { theme: 'dark', listSort: 'name' } });
     await expect(popup.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(popup.locator('#theme-dark')).toBeChecked();
+  });
+
+  test('다른 창에서 정렬을 바꾸면 열려 있는 화면의 리스트 표도 그 순서로', async ({ context, extensionId, serviceWorker }) => {
+    await setStorage(serviceWorker, {
+      lists: {
+        'A': { color: '#0b74c4', mode: 'normal', members: ['@a'] },
+        'B': { color: '#0b74c4', mode: 'normal', members: ['@a', '@b', '@c'] }
+      }
+    });
+    const popup = await openPopup(context, extensionId);
+    await expect(popup.locator('.list-name')).toHaveText(['A', 'B']);
+    await setStorage(serviceWorker, { uiSettings: { theme: 'system', listSort: 'members', language: 'ko' } });
+    await expect(popup.locator('#list-sort')).toHaveValue('members');
+    await expect(popup.locator('.list-name')).toHaveText(['B', 'A']);
   });
 });
 
@@ -611,7 +627,7 @@ test.describe('설정 시트 (배지 순서 · 타임라인 배지 표시)', () 
     await popup.keyboard.press('Escape');
     await popup.selectOption('#list-sort', 'priority');
     await expect(popup.locator('.list-name')).toHaveText(['AI', '친구', '뉴스']);
-    await expect.poll(async () => (await getStorage(serviceWorker, ['uiSettings'])).uiSettings).toEqual({ theme: 'system', listSort: 'priority' });
+    await expect.poll(async () => (await getStorage(serviceWorker, ['uiSettings'])).uiSettings).toEqual({ theme: 'system', listSort: 'priority', language: 'ko' });
   });
 
   test('배지 순서: 줄을 끌어서 옮길 수 있고, [이름순으로 되돌리기]는 확인 후 순서를 지움', async ({ context, extensionId, serviceWorker }) => {
@@ -1094,5 +1110,271 @@ test.describe('팝업 ↔ X 탭 연동', () => {
     await popup.click('#resync-replace-btn');
     await expect(popup.locator('#sync-status')).toContainText('이미 최신입니다');
     await expect(popup.locator('#confirm-box')).toBeHidden();
+  });
+});
+
+test.describe('언어 (⚙ 설정 → 한국어 / English)', () => {
+  // 영어 이름의 리스트 (화면에 남은 한국어가 리스트 이름에서 온 것이 아님을 분명히 하려고)
+  const LISTS = {
+    'Tech': { color: '#0b74c4', mode: 'highlight', members: ['@alice', '@bob', '@carol'], style: { fontSize: 14 } },
+    'News': { color: '#c8174d', mode: 'dim', members: ['@n1'] }
+  };
+  const HANGUL = /[ㄱ-ㆎ가-힣]/;
+
+  // 화면에 있는 모든 글자(숨은 탭·시트 포함)와 title · aria-label · placeholder 중 한국어가 들어 있는 것
+  const koreanLeftovers = page => page.evaluate((source) => {
+    const hangul = new RegExp(source);
+    // 언어 선택("한국어")과 그 제목("Language · 언어"), 도움말의 언어 설명은 일부러 두 언어로 적음
+    const allowed = text => text.replace(/한국어|언어/g, '');
+    const found = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (hangul.test(allowed(node.textContent))) found.push(node.textContent.trim());
+    }
+    document.querySelectorAll('[title], [aria-label], [placeholder]').forEach((el) => {
+      ['title', 'aria-label', 'placeholder'].forEach((attr) => {
+        const value = el.getAttribute(attr);
+        if (value && hangul.test(allowed(value))) found.push(`${attr}=${value}`);
+      });
+    });
+    if (hangul.test(document.title)) found.push(`document.title=${document.title}`);
+    return found;
+  }, HANGUL.source);
+
+  async function chooseEnglish(popup) {
+    await popup.click('#settings-btn');
+    await expect(popup.locator('#settings-sheet')).toBeVisible();
+    await expect(popup.locator('#language-ko')).toBeChecked();
+    await popup.locator('#language-en').check();
+  }
+
+  test('기본은 한국어, English 를 고르면 저장하고 팝업 전체(탭 · 버튼 · 표 · 도움말 · 설정)가 바로 영어로', async ({ context, extensionId, serviceWorker }) => {
+    await setStorage(serviceWorker, { lists: LISTS });
+    const popup = await openPopup(context, extensionId);
+    await expect(popup.locator('html')).toHaveAttribute('lang', 'ko');
+    await expect(popup.locator('#tab-lists')).toHaveText('리스트');
+    await expect(popup).toHaveTitle('banmo tag 설정');
+
+    await chooseEnglish(popup);
+    await expect.poll(async () => (await getStorage(serviceWorker, ['uiSettings'])).uiSettings)
+      .toEqual({ theme: 'system', listSort: 'name', language: 'en' });
+    await expect(popup.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(popup).toHaveTitle('banmo tag settings');
+    await expect(popup.locator('#settings-title')).toHaveText('Settings');
+    await expect(popup.locator('#language-title')).toHaveText('Language · 언어');
+    await expect(popup.locator('#priority-state')).toHaveText('Name order (not set yet)');
+    await expect(popup.locator('#display-preview .preview-author').first()).toContainText('Preview');
+    await expect(popup.locator('#settings-btn')).toHaveAttribute('aria-label', 'Settings');
+    await popup.click('#settings-close-btn');
+
+    // 코드가 그리는 부분(리스트 표 · 요약 · 개수)도 다시 그림
+    await expect(popup.locator('#tab-lists')).toHaveText('Lists');
+    await expect(popup.locator('#sync-current-tab-btn')).toHaveText('Import from current tab');
+    await expect(popup.locator('#auto-scan-btn')).toHaveText('Scan to end');
+    await expect(listCard(popup, 'Tech').locator('.list-info')).toHaveText('@alice, @bob and 1 more');
+    await expect(listCard(popup, 'Tech').locator('.list-custom')).toHaveText('Custom style');
+    await expect(listCard(popup, 'Tech').locator('.list-count .sr-only')).toHaveText('3 members');
+    await expect(listCard(popup, 'News').locator('.list-count .sr-only')).toHaveText('1 member');
+    await expect(popup.locator('#list-sort option:checked')).toHaveText('Name');
+    await expect(popup.locator('#manual-name')).toHaveAttribute('placeholder', 'e.g. Key people');
+    await popup.click('#tab-style');
+    await expect(popup.locator('#badge-custom-count')).toHaveText('1 list uses a custom style');
+    await expect(popup.locator('#badge-font-family option[value="system"]')).toHaveText('System default');
+    await popup.click('#tab-help');
+    await expect(popup.locator('#panel-help h2').first()).toHaveText('Importing members');
+
+    // 시트: 글자·버튼·라벨, 확인 상자
+    await popup.click('#tab-lists');
+    await openSheet(popup, 'Tech');
+    await expect(popup.locator('#sheet-count')).toHaveText('3 members');
+    await expect(popup.locator('#sheet-rename-toggle-btn')).toHaveText('Rename');
+    await expect(popup.locator('#sheet-members-btn')).toHaveText('Show 3 members');
+    await expect(popup.locator('#sheet-mode-highlight + span')).toHaveText('Highlight');
+    await expect(popup.locator('.list-style-state')).toHaveText('Custom for this list');
+    await popup.click('#sheet-rename-toggle-btn');
+    await expect(popup.locator('#sheet-rename-toggle-btn')).toHaveText('Close');
+    await expect(popup.locator('#sheet-rename-btn')).toHaveText('Save');
+
+    expect(await koreanLeftovers(popup), '영어 화면에 남은 한국어').toEqual([]);
+
+    await popup.click('#sheet-delete-btn');
+    await expect(popup.locator('#confirm-text')).toHaveText("Delete the 'Tech' list?");
+    await expect(popup.locator('#confirm-ok-btn')).toHaveText('Delete');
+    await expect(popup.locator('#confirm-cancel-btn')).toHaveText('Cancel');
+    await popup.click('#confirm-cancel-btn');
+  });
+
+  test('다시 열면 저장소를 읽기 전 첫 화면부터 고른 언어 · 한국어로 되돌리면 바로 한국어', async ({ context, extensionId, serviceWorker }) => {
+    await setStorage(serviceWorker, { lists: LISTS });
+    const popup = await openPopup(context, extensionId);
+    await chooseEnglish(popup);
+    await expect(popup.locator('#tab-lists')).toHaveText('Lists');
+
+    // 저장소 응답을 늦춰도, 지난번 언어(localStorage)로 먼저 그려 한국어가 잠깐 보이지 않음
+    const again = await context.newPage();
+    await again.addInitScript(() => {
+      const get = chrome.storage.local.get.bind(chrome.storage.local);
+      chrome.storage.local.get = keys => new Promise(resolve => setTimeout(() => resolve(get(keys)), 1500));
+    });
+    await again.goto(`chrome-extension://${extensionId}/popup.html`);
+    await expect(again.locator('#tab-lists')).toHaveText('Lists', { timeout: 1000 });
+    await expect(again.locator('#list-container .empty-state')).toHaveText('Loading...', { timeout: 1000 });
+    await expect(listCard(again, 'Tech')).toBeVisible();
+    await again.close();
+
+    // 설정 창은 English 를 고른 뒤 열려 있는 그대로
+    await popup.locator('#language-ko').check();
+    await expect(popup.locator('#settings-title')).toHaveText('설정');
+    await popup.click('#settings-close-btn');
+    await expect(popup.locator('#tab-lists')).toHaveText('리스트');
+    await expect(listCard(popup, 'Tech').locator('.list-info')).toHaveText('@alice, @bob 외 1명');
+    await expect(popup.locator('html')).toHaveAttribute('lang', 'ko');
+  });
+
+  test('다른 창에서 언어를 바꾸면 열려 있는 화면도 바로 바뀜 (상태에 따라 바뀌는 버튼 글자 포함)', async ({ context, extensionId, serviceWorker }) => {
+    await setStorage(serviceWorker, { lists: LISTS });
+    const popup = await openPopup(context, extensionId);
+    await popup.click('#toggle-manual-add-btn');
+    await expect(popup.locator('#toggle-manual-add-btn')).toHaveText('닫기');
+
+    await setStorage(serviceWorker, { uiSettings: { theme: 'system', listSort: 'name', language: 'en' } });
+    await expect(popup.locator('#tab-lists')).toHaveText('Lists');
+    await expect(popup.locator('#toggle-manual-add-btn')).toHaveText('Close');
+    await expect(listCard(popup, 'Tech').locator('.list-info')).toHaveText('@alice, @bob and 1 more');
+    await popup.click('#toggle-manual-add-btn');
+    await expect(popup.locator('#toggle-manual-add-btn')).toHaveText('+ Add');
+  });
+
+  test('영어 도움말에 적은 [버튼 이름]도 모두 팝업에 실제로 있는 이름과 같음', async ({ context, extensionId, serviceWorker }) => {
+    await setStorage(serviceWorker, {
+      lists: { 'Tech': { color: '#0b74c4', mode: 'normal', members: ['@a'] } },
+      uiSettings: { theme: 'system', listSort: 'name', language: 'en' }
+    });
+    const popup = await openPopup(context, extensionId);
+    await expect(popup.locator('#tab-help')).toHaveText('Help');
+    await popup.locator('#tab-help').click();
+    const helpLabels = await popup.locator('#panel-help strong').evaluateAll(els =>
+      els.map(el => el.textContent.trim()).filter(t => /^\[.+\]$/.test(t)).map(t => t.slice(1, -1)));
+    expect(helpLabels.length).toBeGreaterThan(5);
+
+    const buttonTexts = () => popup.locator('button').evaluateAll(els => els.map(el => el.textContent.trim()));
+    const known = new Set(await buttonTexts());
+    await popup.locator('#tab-lists').click();
+    await openSheet(popup, 'Tech');
+    for (const text of await buttonTexts()) known.add(text);
+    known.add('Stop scan'); // [Scan to end]을 누르면 바뀌는 글자 (popup/sync.js)
+    expect(helpLabels.filter(label => !known.has(label)), '도움말에 적었지만 팝업에 없는 버튼 이름').toEqual([]);
+  });
+
+  test('X 탭 · 저장소가 돌려준 안내도 고른 언어로 (X 가 아닌 탭 · 이미 있는 이름 · 가져오기 결과 · 리스트가 아닌 화면)', async ({ context, extensionId, serviceWorker }) => {
+    await setStorage(serviceWorker, {
+      lists: LISTS,
+      uiSettings: { theme: 'system', listSort: 'name', language: 'en' }
+    });
+    const popup = await openPopup(context, extensionId);
+    await expect(popup.locator('#tab-lists')).toHaveText('Lists');
+
+    // X 가 아닌 탭 (shared/list-page.js getSyncTabError 의 문구 키)
+    await popup.click('#sync-current-tab-btn');
+    await expect(popup.locator('#sync-status')).toHaveText('The current tab is not an X (Twitter) page.');
+
+    // 이미 있는 이름으로 바꾸기 (shared/list-data.js renameList 의 err.nameTaken + {name})
+    await openSheet(popup, 'Tech');
+    await popup.click('#sheet-rename-toggle-btn');
+    await popup.fill('#sheet-name-input', 'News');
+    await popup.click('#sheet-rename-btn');
+    await expect(popup.locator('#sync-status')).toHaveText("A list named 'News' already exists. Please enter a different name.");
+    await popup.keyboard.press('Escape');
+    await expect(popup.locator('#list-sheet')).toBeHidden();
+
+    // X 탭의 content script 가 저장하고 돌려준 결과
+    await mockXPage(context, '/i/lists/123/members', 'synthetic/list-members.html');
+    const xPage = await context.newPage();
+    await xPage.goto('https://x.com/i/lists/123/members');
+    const tabId = await findXTabId(serviceWorker);
+    await pointPopupAtTab(popup, tabId, 'https://x.com/i/lists/123/members');
+    await popup.click('#sync-current-tab-btn');
+    await expect(popup.locator('#sync-status')).toContainText('3 members in total');
+
+    // 리스트 화면이 아닌 X 탭: content.js 가 돌려준 문구 키
+    await mockXPage(context, '/home', 'synthetic/home-timeline.html');
+    await xPage.goto('https://x.com/home');
+    await pointPopupAtTab(popup, tabId, 'https://x.com/home');
+    await popup.click('#auto-scan-btn');
+    await expect(popup.locator('#sync-status')).toHaveText('This is not a list page. Try again on the list\'s members page.');
+  });
+
+  test('구조 경고도 고른 언어로, 예전 버전이 한국어로 저장한 안내는 그대로 보여 줌', async ({ context, extensionId, serviceWorker }) => {
+    await setStorage(serviceWorker, {
+      uiSettings: { theme: 'system', listSort: 'name', language: 'en' },
+      structureHealth: {
+        members: { ok: false, message: 'health.noUserCell', at: Date.now() },
+        timeline: { ok: false, message: '트윗에서 작성자 이름 영역(User-Name)을 찾지 못했습니다.', at: Date.now() }
+      }
+    });
+    const popup = await openPopup(context, extensionId);
+    const banner = popup.locator('#health-warning');
+    await expect(banner).toContainText('X\'s page structure may have changed');
+    await expect(banner).toContainText('Member collection: Couldn\'t find user cells (UserCell) in the member list.');
+    await expect(banner).toContainText('Timeline badges: 트윗에서 작성자 이름 영역(User-Name)을 찾지 못했습니다.');
+
+    await setStorage(serviceWorker, { uiSettings: { theme: 'system', listSort: 'name', language: 'ko' } });
+    await expect(banner).toContainText('X 화면 구조가 바뀌었을 수 있습니다');
+    await expect(banner).toContainText('멤버 수집: 멤버 목록에서 사용자 셀(UserCell)을 찾지 못했습니다.');
+  });
+
+  test('떠 있는 안내 · 확인 상자 · 가져오기 선택도 언어를 바꾸면 내용 그대로 새 언어로 (버튼이 하는 일은 그대로)', async ({ context, extensionId, serviceWorker }) => {
+    await setStorage(serviceWorker, { lists: LISTS });
+    const popup = await openPopup(context, extensionId);
+    const toLanguage = language => setStorage(serviceWorker, { uiSettings: { theme: 'system', listSort: 'name', language } });
+
+    // 상태 메시지: 사라지지 않고 새 언어로
+    await popup.click('#sync-current-tab-btn');
+    await expect(popup.locator('#sync-status')).toHaveText('현재 탭이 X(Twitter) 페이지가 아닙니다.');
+    await toLanguage('en');
+    await expect(popup.locator('#sync-status')).toHaveText('The current tab is not an X (Twitter) page.');
+    await expect(popup.locator('#sync-status')).toBeVisible();
+    await popup.click('#sync-status-close-btn');
+
+    // 확인 상자: [삭제] 가 일반 [확인] 으로 바뀌지 않고, 문구도 새 언어로. 취소하면 지우지 않음
+    await toLanguage('ko');
+    await expect(popup.locator('#tab-lists')).toHaveText('리스트');
+    await openSheet(popup, 'Tech');
+    await popup.click('#sheet-delete-btn');
+    await expect(popup.locator('#confirm-text')).toHaveText("'Tech' 리스트를 삭제할까요?");
+    await expect(popup.locator('#confirm-ok-btn')).toHaveText('삭제');
+    await toLanguage('en');
+    await expect(popup.locator('#confirm-text')).toHaveText("Delete the 'Tech' list?");
+    await expect(popup.locator('#confirm-ok-btn')).toHaveText('Delete');
+    await expect(popup.locator('#confirm-cancel-btn')).toHaveText('Cancel');
+    // 키보드로 취소: 시트가 새 언어로 다시 그려졌어도 포커스는 [Delete list] 버튼(새로 그린 것)으로 돌아감
+    await popup.keyboard.press('Escape');
+    await expect(popup.locator('#confirm-box')).toBeHidden();
+    await expect(popup.locator('#sheet-delete-btn')).toHaveText('Delete list');
+    await expect(popup.locator('#sheet-delete-btn')).toBeFocused();
+    expect(Object.keys(await getLists(serviceWorker)).sort()).toEqual(['News', 'Tech']);
+    // 다음 확인 상자는 그 상자의 버튼 글자로
+    await popup.click('#sheet-delete-btn');
+    await expect(popup.locator('#confirm-ok-btn')).toHaveText('Delete');
+    await popup.click('#confirm-cancel-btn');
+    await popup.keyboard.press('Escape');
+
+    // 가져오기 선택: 리스트 수와 "설정 포함" 안내가 남음
+    await popup.setInputFiles('#import-file', {
+      name: 'backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({
+        app: 'banmo_tag', backupVersion: 2,
+        lists: { 'Imported': { color: '#00ff00', mode: 'normal', members: ['@imp'] } },
+        badgeSettings: { textColor: '#111111', fontSize: 16, fontFamily: 'monospace' }
+      }))
+    });
+    await expect(popup.locator('#import-choice-text'))
+      .toHaveText('Importing 1 list. (Includes badge style and display settings: applied when overwriting) Choose how to import.');
+    await toLanguage('ko');
+    await expect(popup.locator('#import-choice-text'))
+      .toHaveText('1개 리스트를 가져옵니다. (배지 스타일·표시 설정 포함: 덮어쓰기 때 적용) 방식을 선택하세요.');
+    await expect(popup.locator('#import-merge-btn')).toHaveText('병합');
+    await popup.click('#import-cancel-btn');
   });
 });

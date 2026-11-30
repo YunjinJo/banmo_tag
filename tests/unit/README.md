@@ -9,13 +9,14 @@
 | 테스트 파일 | 대상 (`extension/shared/`) | 내용 |
 |---|---|---|
 | `base.test.js` | `base.js` | 핸들 · 색 · 모드 확인, 직접 입력한 핸들 읽기, 브라우저 구분 |
+| `i18n.test.js` | `i18n.js` | 문구 사전(언어마다 같은 키 · {이름}), 번역, 팝업 HTML 에 문구 채우기 |
 | `list-names.test.js` | `list-names.js` | 리스트 이름 다듬기, 시스템 단어 걸러내기, 직접 입력한 이름 확인 |
 | `list-data.test.js` | `list-data.js` | 저장 데이터 정리, 리스트 찾기 · 이름 변경, 수집 결과 저장 · 교체, 직접 추가, 멤버 삭제 |
 | `list-page.test.js` | `list-page.js` | 리스트 주소 읽기, 화면에서 리스트 이름 · 멤버 읽기, 추천 계정 제외 |
 | `badges.test.js` | `badges.js` | 핸들 → 리스트 표, 배지 모양 설정, 트윗에 배지 그리기 |
 | `backup.test.js` | `backup.js` | 백업 만들기 · 읽기 · 합치기 |
 | `health.test.js` | `health.js` | X 화면 구조 점검 |
-| `ui.test.js` | `ui.js` | 팝업 화면 설정, 리스트 정렬, 멤버 요약 |
+| `ui.test.js` | `ui.js` | 팝업 화면 설정(테마 · 정렬 · 언어), 리스트 정렬, 멤버 요약 |
 | `symbols.test.js` | `shared/` 전체 | 모든 함수 · 상수가 로드되는지 (파일을 빠뜨렸거나 이름을 바꾼 경우) |
 
 테스트 도구(`describe`, `it`, `assert`, `assertEqual`, `assertDeepEqual`)와 실행기는 [`../test-runner.html`](../test-runner.html) 안에 있습니다. 외부 라이브러리는 쓰지 않습니다.

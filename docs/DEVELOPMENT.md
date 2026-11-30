@@ -48,13 +48,14 @@ dist/              빌드 결과 zip, 파이어폭스용 폴더 dist/firefox/ (g
 | 파일 | 내용 | 대표 함수 |
 |---|---|---|
 | `base.js` | 기본값, 핸들·색·모드 확인, 브라우저 구분 | `mergeHandles`, `parseHandles`, `getBrowserKind` |
+| `i18n.js` | 화면 언어(한국어 · English): 문구 사전, 번역, 팝업 HTML 에 문구 채우기 | `translate`, `applyTranslations`, `normalizeLanguage` |
 | `list-names.js` | 화면에서 읽은 글자를 리스트 이름으로 다듬기, 시스템 단어 걸러내기 | `cleanListName`, `isValidListName` |
 | `list-data.js` | 저장된 리스트 데이터: 정리·저장·교체·직접 추가·멤버 삭제, 뺀 멤버를 자동으로 지워도 되는지 | `sanitizeListsObject`, `applyListSave`, `applyListReplace`, `canAutoRemoveMembers` |
 | `list-page.js` | X 리스트 화면 읽기: 주소, 수집해도 되는 화면인지, 리스트 이름, 멤버 | `parseListUrl`, `getListNameFromPage`, `extractMembersFromContainer` |
 | `badges.js` | 타임라인 배지: 핸들 → 리스트 표, 글자 스타일, 트윗에 그리기 | `buildHandleMap`, `applyBadgeStyle`, `renderTweet` |
 | `backup.js` | 백업 만들기·읽기·합치기 | `buildBackup`, `parseBackup`, `mergeImportedLists` |
 | `health.js` | X 가 화면 구조를 바꿨는지 진단 | `diagnoseStructure`, `getStructureWarnings` |
-| `ui.js` | 팝업 화면 설정, 리스트 정렬, 멤버 요약 | `normalizeUiSettings`, `sortListNames` |
+| `ui.js` | 팝업 화면 설정(테마 · 정렬 · 언어), 리스트 정렬, 멤버 요약 | `normalizeUiSettings`, `sortListNames` |
 
 - 모두 일반 스크립트(ES module 아님)라 함수가 전역에 놓이고, 파일끼리 서로의 함수를 씁니다. **최상위에는 `function` 과 `var` 만** 씁니다(팝업이 content script 를 다시 넣을 때 같은 공간에서 다시 실행되므로 `const`/`let` 은 "이미 선언됨" 오류가 남. `npm run validate` 가 확인).
 - **읽는 순서의 기준은 `extension/manifest.json` 의 `content_scripts`** 입니다. 같은 목록이 `manifest.firefox.json`(`background.scripts`), `background.js`(`importScripts`), `popup.html`, `tests/test-runner.html` 에도 있고, `npm run validate` 가 다섯 곳이 같은지 확인합니다.
@@ -69,10 +70,10 @@ dist/              빌드 결과 zip, 파이어폭스용 폴더 dist/firefox/ (g
 
 | 파일 | 내용 |
 |---|---|
-| `core.js` | 상태, 작은 도우미(`byId`, `makeElement`), 공통 UI(상태 메시지, 확인 상자), 리스트 저장 큐(`updateLists`) |
+| `core.js` | 상태, 작은 도우미(`byId`, `makeElement`, `t`: 문구 키 → 지금 언어), 공통 UI(상태 메시지, 확인 상자), 리스트 저장 큐(`updateLists`) |
 | `tab-view.js` | 새 탭에서 열기(`popup.html?view=tab`), 파이어폭스 팝업 우회 |
 | `nav.js` | 탭(리스트·배지 스타일·도움말), ⋯ 메뉴 |
-| `ui-settings.js` | 화면 설정(테마, 리스트 정렬) |
+| `ui-settings.js` | 화면 설정(테마, 리스트 정렬, 언어: 고르면 화면 전체를 그 언어로 다시 채움) |
 | `sync.js` | X 탭 연동: 접근 권한, [현재 탭에서 가져오기], [뺀 멤버 정리], 화면 구조 경고 |
 | `backup.js` | 백업·복원·초기화 |
 | `manual-add.js` | 직접 리스트 추가 |
@@ -93,7 +94,20 @@ dist/              빌드 결과 zip, 파이어폭스용 폴더 dist/firefox/ (g
 | 저장 규칙(합치기, 이름 변경, 교체) | `shared/list-data.js`, `background.js` |
 | 뺀 멤버 자동 정리(목록을 맨 위부터 끝까지 봤는지) | `shared/list-page.js` 의 `readMemberListWindow`·`trackMemberListProgress`, `content.js` 의 `syncRemovedMembers`. 목록 끝에서는 줄이 추가되지 않으므로 `onMemberListScroll`(스크롤)과 줄이 사라지는 변화로도 다시 확인 |
 | 팝업 화면 | `popup/` 의 해당 화면 파일, `popup/popup.css`, `popup.html` |
+| 화면 문구 (한국어 · English) | `shared/i18n.js` 의 사전 (아래 "화면 문구와 언어") |
 | X 가 화면 구조를 바꿈 | `shared/list-page.js`·`shared/badges.js` 의 선택자, `shared/health.js`, `tests/fixtures/` |
+
+### 화면 문구와 언어
+
+팝업 [설정] → 언어(한국어 / English, `uiSettings.language`, 기본 한국어)로 화면 글자를 고릅니다. 모든 문구는 `shared/i18n.js` 의 사전(`AG_MESSAGES`)에 **키**로 있습니다.
+
+- **팝업 HTML**: 글자 대신 키를 적습니다. `data-i18n`(글자), `data-i18n-rich`(`**굵게**` 가 섞인 글자, 도움말), `data-i18n-title` · `data-i18n-aria-label` · `data-i18n-placeholder`(속성). `applyTranslations` 가 채우고, 언어를 바꾸면 다시 채웁니다.
+- **팝업 코드**: `t('키', { 이름: 값 })` 으로 지금 언어의 글자를 받습니다. 상태에 따라 글자가 바뀌는 고정 버튼은 `setText(el, '키')` 로 바꿔야 언어를 바꿀 때 그 글자가 유지됩니다. 상태 메시지 `showSyncStatus` 와 확인 상자 `askConfirm` 에는 글자 대신 글자를 만드는 함수(`() => t('키', 값)`)와 [확인] 버튼의 키를 넘깁니다. 떠 있는 동안 언어가 바뀌면 그 함수로 다시 씁니다.
+- **content.js · background.js · `shared/` 의 검사 함수**: 안내 문구 대신 키(예: `'err.notXTab'`)를 돌려주고, 보여 주는 팝업이 `t()` 로 바꿉니다. 사전에 없는 글자(오류 원문, 예전 버전이 저장한 한국어 안내)는 그대로 보입니다. 타임라인 "+N" 툴팁만 content.js 가 직접 그 언어로 그립니다(`renderTweet` 의 `lang`).
+- 문구 안의 `{name}` 은 값으로, `{count|one|other}` 는 count 가 1 이면 one(영어 단수·복수)으로 바뀝니다.
+- 키를 새로 쓰면 **모든 언어에 같이** 넣습니다. 언어마다 키와 `{이름}` 이 같은지는 `tests/unit/i18n.test.js`, 코드·`popup.html` 이 쓰는 키가 사전에 있는지는 `npm run validate` 가 확인합니다. 영어 화면에 한국어가 남았는지는 E2E(`tests/e2e/popup.spec.js` 의 "언어")가 확인합니다.
+- 언어를 더하려면 `AG_LANGUAGES` · `AG_LANGUAGE_NAMES` 에 넣고, 사전에 그 언어를 통째로 더하고, `popup.html` 의 언어 선택에 한 칸을 더합니다.
+- 아직 번역하지 않는 것: `manifest.json` 의 이름·설명(크롬 확장 프로그램 관리 화면·웹 스토어. `_locales` 가 필요), 개발용 콘솔 로그, 리스트 이름을 못 읽었을 때 붙이는 임시 이름 "리스트 (ID)"(저장 데이터라 그대로 둠).
 
 ### 파일을 새로 만들 때
 

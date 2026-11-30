@@ -228,6 +228,41 @@ check('content script 최상위 선언 (function · var 만)', () => {
   });
 });
 
+// 6-2. 화면 문구 키: popup.html 의 data-i18n* 속성과 확장 프로그램 코드에 적힌 문구 키가 shared/i18n.js 사전에 모두 있는지.
+//   사전에 없는 키는 화면에 키 글자 그대로("err.notXTab") 나오므로 여기서 막음.
+//   코드에서는 'a.b' 모양의 글자(소문자로 시작, 점으로 이은 단어)를 모두 키로 보고 확인 — 앞부분을 틀린 키('sycn.collecting')도 잡음.
+//   키가 아닌 것은 제외: 파일 이름('popup.html'), 선택자 속성 값('[data-testid="card.wrapper"]' 처럼 = 바로 뒤)
+//   언어마다 키·{이름}이 같은지는 단위 테스트(tests/unit/i18n.test.js)가 확인
+check('화면 문구 키 (shared/i18n.js 사전)', () => {
+  const vm = require('vm');
+  const sandbox = {};
+  vm.runInNewContext(read('extension/shared/i18n.js'), sandbox);
+  const messages = sandbox.AG_MESSAGES || {};
+  const languages = sandbox.AG_LANGUAGES || [];
+  if (languages.length === 0) {
+    errors.push('shared/i18n.js 에서 AG_LANGUAGES 를 읽지 못했습니다.');
+    return;
+  }
+  const missing = (key, where) => {
+    const lacking = languages.filter(lang => !Object.prototype.hasOwnProperty.call(messages[lang] || {}, key));
+    if (lacking.length > 0) errors.push(`${where}: 문구 키 '${key}' 가 사전에 없습니다 (${lacking.join(', ')}).`);
+  };
+
+  const html = read('extension/popup.html').replace(/<!--[\s\S]*?-->/g, '');
+  for (const m of html.matchAll(/\bdata-i18n(?:-rich|-title|-aria-label|-placeholder)?="([^"]*)"/g)) missing(m[1], 'extension/popup.html');
+
+  const jsFiles = fs.readdirSync(extDir, { recursive: true }).map(f => String(f).split(path.sep).join('/'))
+    .filter(f => f.endsWith('.js') && f !== 'shared/i18n.js');
+  for (const f of jsFiles) {
+    const src = read('extension/' + f).replace(/^\s*\/\/.*$/gm, '');
+    for (const m of src.matchAll(/(['"`])([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)\1/g)) {
+      const key = m[2];
+      if (/\.(js|css|html|json|png)$/.test(key) || src[m.index - 1] === '=') continue;
+      missing(key, 'extension/' + f);
+    }
+  }
+});
+
 // 7. 단위 테스트: 테스트 러너가 불러오는 파일이 실제로 있는지, tests/unit/ 의 테스트 파일을 빠짐없이 불러오는지,
 //    shared/ 의 함수가 "심볼 무결성" 목록(tests/unit/symbols.test.js)에 모두 있는지
 check('단위 테스트 파일 (test-runner.html ↔ tests/unit/)', () => {
