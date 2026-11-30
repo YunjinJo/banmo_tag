@@ -26,10 +26,11 @@ function readCachedLanguage() {
 }
 
 // 화면 글자를 지금 언어로: HTML 의 data-i18n* 요소, 문서 언어·제목, 언어 선택.
-// 첫 적용이 아니면 코드가 그리는 부분(리스트 표 · 시트 · [설정] 미리보기 · 폰트 목록 · 구조 경고)과 떠 있는 안내 · 확인 상자도 다시 씀
+// 첫 적용이 아니면 코드가 그리는 부분(리스트 표 · 시트 · [설정] 미리보기 · 폰트 목록 · 구조 경고)과 떠 있는 안내 · 확인 상자도 다시 씀.
+// 그렇게 화면을 다시 그렸으면 true (popup.js 가 같은 내용을 한 번 더 그리지 않도록)
 function applyLanguage() {
   const lang = uiSettings.language;
-  if (lang === appliedLanguage) return;
+  if (lang === appliedLanguage) return false;
   const firstApply = appliedLanguage === null;
   appliedLanguage = lang;
 
@@ -43,12 +44,13 @@ function applyLanguage() {
   } catch {
     // 저장소를 쓸 수 없으면 다음에 잠깐 기본 언어로 보였다가 바뀜
   }
-  if (firstApply) return;
+  if (firstApply) return false;
 
   refillFontOptions();
   if (listsRendered) renderLists(renderedLists);
   renderHealthWarning(lastStructureHealth);
   retranslateOpenMessages();
+  return true;
 }
 
 async function loadUiSettings() {
@@ -57,13 +59,14 @@ async function loadUiSettings() {
   applyUiSettingsUI();
 }
 
+// 테마 · 정렬 선택 · 언어를 화면에 반영. 언어가 바뀌어 화면을 다시 그렸으면 true (applyLanguage)
 function applyUiSettingsUI() {
   applyTheme(uiSettings.theme);
   const radio = byId('theme-' + uiSettings.theme);
   if (radio) radio.checked = true;
   const sort = byId('list-sort');
   if (sort) sort.value = uiSettings.listSort;
-  applyLanguage();
+  return applyLanguage();
 }
 
 function saveUiSetting(key, value) {

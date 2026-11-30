@@ -244,6 +244,20 @@ test.describe('화면 테마 (시스템 / 라이트 / 다크)', () => {
     await expect(popup.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(popup.locator('#theme-dark')).toBeChecked();
   });
+
+  test('다른 창에서 정렬을 바꾸면 열려 있는 화면의 리스트 표도 그 순서로', async ({ context, extensionId, serviceWorker }) => {
+    await setStorage(serviceWorker, {
+      lists: {
+        'A': { color: '#0b74c4', mode: 'normal', members: ['@a'] },
+        'B': { color: '#0b74c4', mode: 'normal', members: ['@a', '@b', '@c'] }
+      }
+    });
+    const popup = await openPopup(context, extensionId);
+    await expect(popup.locator('.list-name')).toHaveText(['A', 'B']);
+    await setStorage(serviceWorker, { uiSettings: { theme: 'system', listSort: 'members', language: 'ko' } });
+    await expect(popup.locator('#list-sort')).toHaveValue('members');
+    await expect(popup.locator('.list-name')).toHaveText(['B', 'A']);
+  });
 });
 
 test.describe('리스트 설정 시트', () => {

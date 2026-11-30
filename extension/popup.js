@@ -68,11 +68,14 @@ document.addEventListener('DOMContentLoaded', () => {
       displaySettings = normalizeDisplaySettings(changes.displaySettings.newValue);
       applyDisplaySettingsUI();
     }
-    // 다른 창(새 탭 화면 등)에서 테마·정렬·언어를 바꾼 경우
+    // 다른 창(새 탭 화면 등)에서 테마·정렬·언어를 바꾼 경우.
+    // 언어가 바뀌었으면 applyUiSettingsUI 가 이미 다시 그렸고, 이 창에서 바꾼 정렬은 saveUiSetting 이 그렸으므로
+    // 정렬만 다른 창에서 바뀌었을 때 리스트 표를 다시 그림 (같은 화면을 두 번 그리지 않게)
     if (changes.uiSettings) {
+      const previousSort = uiSettings.listSort;
       uiSettings = normalizeUiSettings(changes.uiSettings.newValue);
-      applyUiSettingsUI();
-      renderLists(renderedLists);
+      const redrawn = applyUiSettingsUI();
+      if (!redrawn && uiSettings.listSort !== previousSort) renderLists(renderedLists);
     }
   });
 
