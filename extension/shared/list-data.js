@@ -65,6 +65,7 @@ function sanitizeListsObject(lists) {
 //     단, 팝업에서 직접 지은 이름(customName)이거나 새 이름을 다른 리스트가 쓰고 있으면 기존 키를 유지.
 //     (멤버 수집에서만 true. 백업 가져오기·저장 데이터 정리는 지금 이름을 유지해야 하므로 넘기지 않음)
 // - 같은 이름인데 다른 listId 를 가진 별개 리스트가 있으면 "이름 (ID 끝 4자리)" 로 구분
+//   (임시 이름을 실제 이름으로 옮길 때도 같음: 다른 X 리스트와 멤버가 섞이지 않게)
 function resolveListKey(lists, listName, listId, followRename) {
   if (!listId) return { key: listName, renameFrom: null };
   const map = lists || {};
@@ -73,20 +74,26 @@ function resolveListKey(lists, listName, listId, followRename) {
     if (!map[key] || map[key].listId !== listId) continue;
     if (key === listName) return { key: listName, renameFrom: null };
     if (isFallbackListName(listName)) return { key, renameFrom: null };
-    if (isFallbackListName(key)) return { key: listName, renameFrom: key };
+    if (isFallbackListName(key)) {
+      const target = pickListKeyForId(map, listName, listId);
+      return target === key ? { key, renameFrom: null } : { key: target, renameFrom: key };
+    }
     if (followRename && map[key].customName !== true && !map[listName]) return { key: listName, renameFrom: key };
     return { key, renameFrom: null };
   }
 
+  return { key: pickListKeyForId(map, listName, listId), renameFrom: null };
+}
+
+// listId 리스트를 listName 이라는 키로 저장해도 되는지 보고 쓸 키를 돌려줌.
+// 다른 listId 의 X 리스트가 이미 그 이름이면 "이름 (ID 끝 4자리)" (그것도 다른 리스트가 쓰면 "이름 (ID)").
+// listId 가 없는 리스트(직접 만든 리스트)와는 지금처럼 같은 키를 씀 (멤버를 합침)
+function pickListKeyForId(map, listName, listId) {
   const sameName = map[listName];
-  if (sameName && sameName.listId && sameName.listId !== listId) {
-    let candidateKey = `${listName} (${String(listId).slice(-4)})`;
-    if (map[candidateKey] && map[candidateKey].listId !== listId) {
-      candidateKey = `${listName} (${listId})`;
-    }
-    return { key: candidateKey, renameFrom: null };
-  }
-  return { key: listName, renameFrom: null };
+  if (!sameName || !sameName.listId || sameName.listId === listId) return listName;
+  const shortKey = `${listName} (${String(listId).slice(-4)})`;
+  if (!map[shortKey] || map[shortKey].listId === listId) return shortKey;
+  return `${listName} (${listId})`;
 }
 
 // resolveListKey 가 renameFrom 을 돌려준 경우, 임시 이름 리스트를 새 이름으로 옮김
@@ -205,6 +212,26 @@ function applyListReplace(rawLists, rawListName, seenMembers, listId, options) {
     removed,
     manualList: entry.manual === true
   };
+}
+
+// 리스트 메인 화면에서 실제 이름을 읽었을 때, 저장된 같은 리스트(listId)의 이름을 그 이름으로 맞춤.
+// 멤버 화면 주소로 바로 들어가면 이름이 화면에 없어 임시 이름("리스트 (ID)")으로 저장되는데, 다음에 멤버 화면을
+// 다시 보지 않아도 리스트 화면을 여는 것만으로 실제 이름이 되도록 (background.js, content.js 가 씀).
+// 규칙은 멤버 수집과 같음 (resolveListKey 의 followRename): 임시 이름은 실제 이름으로, X 에서 바뀐 이름도 따라가고,
+// 팝업에서 직접 지은 이름(customName)은 그대로. 저장된 리스트가 없으면 새로 만들지 않음.
+// 반환: { changed: false } 또는 { changed: true, lists(새 객체), from, to }
+function applyListRenameFromPage(rawLists, rawListName, listId) {
+  const unchanged = { changed: false };
+  if (!listId || !rawLists) return unchanged;
+  // 자주 불리므로(리스트 화면의 화면 변화마다) 이 리스트가 저장돼 있는지 먼저 가볍게 확인
+  if (!Object.keys(rawLists).some(k => rawLists[k] && rawLists[k].listId === listId)) return unchanged;
+  const name = cleanListName(rawListName);
+  if (isSystemListName(name) || isFallbackListName(name) || isPlaceholderListName(name)) return unchanged;
+
+  const lists = sanitizeListsObject(JSON.parse(JSON.stringify(rawLists))).newLists;
+  const resolved = resolveListKey(lists, name, listId, true);
+  if (!resolved.renameFrom || !moveRenamedList(lists, resolved.renameFrom, resolved.key)) return unchanged;
+  return { changed: true, lists, from: resolved.renameFrom, to: resolved.key };
 }
 
 // 멤버 화면을 끝까지 확인했을 때, 확인 없이 자동으로 뺀 멤버를 지워도 되는지 (plan: applyListReplace 결과)

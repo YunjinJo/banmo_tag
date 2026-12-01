@@ -15,6 +15,8 @@ var AG_SYSTEM_LIST_NAMES = [
   'X', 'Twitter', 'Post', '타임라인', 'Timeline',
   'リスト', 'メンバーの管理', 'リストメンバー', 'おすすめ'
 ];
+// X 가 화면을 불러오는 중에 이름 자리에 잠깐 넣는 값 (isPlaceholderListName)
+var AG_PLACEHOLDER_LIST_NAMES = ['undefined', 'null'];
 // 구두점으로 둘러싸인 시스템 단어 (예: "- 리스트 멤버 -")
 var AG_SYSTEM_NAME_WITH_PUNCT_RE = /^[\s\-·•:—\/]*(리스트|리스트 멤버|List members|구성원 관리|멤버 관리|Manage members|Members|구성원|멤버|추천|Suggested|Who to follow|팔로우 추천)[\s\-·•:—\/]*$/i;
 
@@ -57,8 +59,17 @@ function isSystemListName(name) {
   return AG_SYSTEM_NAME_WITH_PUNCT_RE.test(trimmed);
 }
 
+// 화면에서 읽은 글자를 리스트 이름으로 써도 되는지 (시스템 단어도, X 가 불러오는 중에 잠깐 보여 주는 빈 값도 아님)
 function isValidListName(text) {
-  return !isSystemListName(text);
+  return !isSystemListName(text) && !isPlaceholderListName(text);
+}
+
+// X 가 화면을 불러오는 동안 잠깐 보여 주는 빈 값인지. 실제 X 는 리스트 화면을 여는 순간 탭 제목을
+// "@undefined/undefined / X" 로 두었다가 이름을 채우므로(2026-12 확인), 이 글자를 리스트 이름으로 읽으면 안 됨.
+// 시스템 단어(AG_SYSTEM_LIST_NAMES)와 달리 저장된 리스트를 지우는 데는 쓰지 않음 (예전에 이 이름으로 저장됐어도 이름만 바뀌게)
+function isPlaceholderListName(text) {
+  const name = String(text || '').trim().toLowerCase();
+  return AG_PLACEHOLDER_LIST_NAMES.indexOf(name) !== -1;
 }
 
 // 페이지 제목·헤딩에서 읽은 문자열을 순수한 리스트 이름으로 정리

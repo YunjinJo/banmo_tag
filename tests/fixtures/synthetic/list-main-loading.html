@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- 합성(synthetic) 스냅샷: X 리스트 메인 화면을 "불러오는 동안"의 모습을 본떠 만든 테스트용 페이지 (실제 X 페이지 아님).
+     2026-12 실제 X 에서 확인한 순서를 시간에 따라 흉내 냄: 탭 제목 "X" → "@undefined/undefined / X" → "리스트 / X"
+     → "@owner_handle/Core Members / X", 본문 제목(h2)은 빈 채로 있다가 마지막에 "Core Members" 로 채워짐 -->
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="ag-fixture-kind" content="list-main">
+  <meta name="ag-fixture-url" content="https://x.com/i/lists/123">
+  <title>X</title>
+</head>
+<body>
+<div id="react-root">
+  <main role="main">
+    <div data-testid="primaryColumn">
+      <div data-testid="TopNavBar">
+        <h2 dir="ltr" role="heading"><span id="list-title"></span></h2>
+      </div>
+      <section role="region" aria-labelledby="accessible-list-1">
+        <h1 id="accessible-list-1">타임라인</h1>
+        <div id="timeline"></div>
+      </section>
+    </div>
+  </main>
+</div>
+<script>
+  // 불러오는 단계마다 화면을 바꿈 (content.js 는 화면 변화마다 이름을 다시 읽음)
+  const steps = [
+    [300, () => { document.title = '@undefined/undefined / X'; }],
+    [900, () => { document.title = '리스트 / X'; document.getElementById('timeline').appendChild(document.createElement('div')); }],
+    [1600, () => {
+      document.title = '@owner_handle/Core Members / X';
+      document.getElementById('list-title').textContent = 'Core Members';
+    }]
+  ];
+  steps.forEach(([ms, step]) => setTimeout(step, ms));
+</script>
+</body>
+</html>

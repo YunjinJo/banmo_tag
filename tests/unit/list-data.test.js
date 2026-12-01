@@ -141,6 +141,78 @@ describe('폴백 리스트명 자동 승격 및 listId 기반 병합 (resolveLis
     assertEqual(resolved.renameFrom, null);
     assertEqual(resolved.key, '친구 (8888)');
   });
+
+  it('임시 이름을 실제 이름으로 옮길 때 그 이름을 다른 X 리스트가 쓰고 있으면 "이름 (ID 끝 4자리)" 로 (두 리스트의 멤버를 섞지 않음)', () => {
+    const lists = {
+      '친구': { color: '#1d9bf0', mode: 'normal', listId: '11112222', members: ['@a'] },
+      '리스트 (99998888)': { color: '#ff0000', mode: 'dim', listId: '99998888', members: ['@b'] }
+    };
+    assertDeepEqual(resolveListKey(lists, '친구', '99998888'), { key: '친구 (8888)', renameFrom: '리스트 (99998888)' });
+
+    const saved = applyListSave(lists, '친구', ['@c'], '99998888');
+    assertDeepEqual(saved.lists['친구'].members, ['@a'], '다른 리스트의 멤버는 그대로');
+    assertDeepEqual(saved.lists['친구 (8888)'], { color: '#ff0000', mode: 'dim', listId: '99998888', members: ['@b', '@c'] });
+    assertEqual(saved.lists['리스트 (99998888)'], undefined);
+  });
+
+  it('pickListKeyForId: 비어 있거나 같은 리스트·직접 만든 리스트(listId 없음)면 그 이름, 다른 X 리스트면 접미사', () => {
+    assertEqual(pickListKeyForId({}, '친구', '99998888'), '친구');
+    assertEqual(pickListKeyForId({ '친구': { listId: '99998888' } }, '친구', '99998888'), '친구');
+    assertEqual(pickListKeyForId({ '친구': { manual: true } }, '친구', '99998888'), '친구', '직접 만든 같은 이름 리스트와는 지금처럼 합침');
+    assertEqual(pickListKeyForId({ '친구': { listId: '1' } }, '친구', '99998888'), '친구 (8888)');
+    assertEqual(pickListKeyForId({ '친구': { listId: '1' }, '친구 (8888)': { listId: '2' } }, '친구', '99998888'), '친구 (99998888)');
+  });
+});
+
+describe('리스트 메인 화면에서 읽은 이름으로 저장된 이름 맞추기 (applyListRenameFromPage)', () => {
+  const stored = extra => Object.assign({
+    '리스트 (555)': { color: '#ff0055', mode: 'dim', listId: '555', members: ['@a'], priority: 2 },
+    '다른 리스트': { color: '#00aa00', mode: 'normal', listId: '777', members: ['@z'] }
+  }, extra);
+
+  it('임시 이름으로 저장된 리스트를 실제 이름으로 (색·표시 방식·배지 순서·멤버 그대로, 입력은 바꾸지 않음)', () => {
+    const lists = stored();
+    const before = JSON.stringify(lists);
+    const outcome = applyListRenameFromPage(lists, '테크 뉴스', '555');
+    assertEqual(outcome.changed, true);
+    assertEqual(outcome.from, '리스트 (555)');
+    assertEqual(outcome.to, '테크 뉴스');
+    assertDeepEqual(outcome.lists['테크 뉴스'], { color: '#ff0055', mode: 'dim', listId: '555', members: ['@a'], priority: 2 });
+    assertEqual(outcome.lists['리스트 (555)'], undefined);
+    assertDeepEqual(outcome.lists['다른 리스트'].members, ['@z']);
+    assertEqual(JSON.stringify(lists), before, '받은 객체는 그대로');
+  });
+
+  it('X 에서 바뀐 이름도 따라가지만, 팝업에서 직접 지은 이름(customName)은 그대로', () => {
+    const renamed = applyListRenameFromPage({ '옛 이름': { color: '#123456', mode: 'normal', listId: '555', members: ['@a'] } }, '새 이름', '555');
+    assertEqual(renamed.changed, true);
+    assertEqual(renamed.to, '새 이름');
+    const custom = { '내가 지은 이름': { color: '#123456', mode: 'normal', listId: '555', members: ['@a'], customName: true } };
+    assertEqual(applyListRenameFromPage(custom, '새 이름', '555').changed, false);
+  });
+
+  it('바꿀 것이 없으면 changed: false (이미 같은 이름 · 저장되지 않은 리스트 · 시스템 단어 · 임시 이름 · listId 없음)', () => {
+    assertEqual(applyListRenameFromPage({ '테크 뉴스': { listId: '555', members: ['@a'] } }, '테크 뉴스', '555').changed, false);
+    assertEqual(applyListRenameFromPage(stored(), '테크 뉴스', '999').changed, false, '저장되지 않은 리스트는 새로 만들지 않음');
+    assertEqual(applyListRenameFromPage(stored(), '리스트 멤버', '555').changed, false);
+    assertEqual(applyListRenameFromPage(stored(), '리스트 (555)', '555').changed, false);
+    assertEqual(applyListRenameFromPage(stored(), '테크 뉴스', null).changed, false);
+    assertEqual(applyListRenameFromPage(null, '테크 뉴스', '555').changed, false);
+  });
+
+  it('X 가 불러오는 중의 빈 값("undefined")으로는 바꾸지 않고, 예전에 그 이름으로 저장된 리스트는 실제 이름으로 고침', () => {
+    assertEqual(applyListRenameFromPage(stored(), 'undefined', '555').changed, false);
+    assertEqual(applyListRenameFromPage(stored(), '@undefined/undefined / X', '555').changed, false);
+    const old = { 'undefined': { color: '#123456', mode: 'normal', listId: '555', members: ['@a'] } };
+    const fixed = applyListRenameFromPage(old, '테크 뉴스', '555');
+    assertEqual(fixed.changed, true);
+    assertDeepEqual(Object.keys(fixed.lists), ['테크 뉴스']);
+  });
+
+  it('읽은 이름의 부가 정보는 정리하고("@me", " / X"), 다른 X 리스트가 쓰는 이름이면 접미사를 붙임', () => {
+    assertEqual(applyListRenameFromPage(stored(), '테크 뉴스 / X', '555').to, '테크 뉴스');
+    assertEqual(applyListRenameFromPage(stored(), '다른 리스트', '555').to, '다른 리스트 (555)');
+  });
 });
 
 describe('리스트 저장 통합 파이프라인 및 하이픈 보존 (applyListSave & mergeHandles)', () => {

@@ -78,6 +78,12 @@ function renderSheet() {
   // 미리보기는 저장 전에도(색 고르는 중) 바로 바뀌어야 하므로 먼저 만들고 갱신 함수를 넘김
   const preview = createSheetPreview(name, list, effective);
   body.textContent = '';
+  // 임시 이름("리스트 (ID)")이면 왜 그런지와 실제 이름이 되는 방법을 맨 위에 (shared/list-data.js applyListRenameFromPage)
+  if (list.listId && isFallbackListName(name)) {
+    const note = makeElement('p', 'hint-line', t('sheet.fallbackName'));
+    note.id = 'sheet-fallback-note';
+    body.appendChild(note);
+  }
   if (sheetRenameOpen) body.appendChild(createNameField(name, list, nameDraft));
   body.append(
     createColorField(name, list, preview.update),

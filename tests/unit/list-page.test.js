@@ -129,6 +129,61 @@ describe('화면에서 리스트 이름 읽기 (getMemberListDialog, firstValidC
     assertEqual(getListNameFromPage(page, membersUrl, dialog, makeCache({ ag_list_name_123: '테크 뉴스' })), '테크 뉴스');
   });
 
+  // 리스트 화면에서 [멤버]를 눌러 연 멤버 창: 배경이 그 리스트 화면 (실제 X: 본문 제목 + "64 멤버" · "팔로워" 링크, 탭 제목 "@owner/이름 / X")
+  const LIST_BACKGROUND = '<div data-testid="primaryColumn"><h2>테크 뉴스</h2>' +
+    '<a href="/i/lists/123/members">64 멤버</a><a href="/i/lists/123/followers">2.6천 팔로워</a></div>';
+  const MEMBERS_DIALOG = '<div role="dialog"><h2>리스트 멤버</h2><div data-testid="UserCell"></div></div>';
+
+  it('isListPageBehindDialog: 배경 본문에 이 리스트의 멤버 · 팔로워 링크가 있을 때만 리스트 화면으로 봄', () => {
+    const overList = makePage('@owner/테크 뉴스 / X', LIST_BACKGROUND + MEMBERS_DIALOG);
+    assertEqual(isListPageBehindDialog(overList, membersUrl, getMemberListDialog(overList)), true);
+
+    const followersOnly = makePage('', '<div data-testid="primaryColumn"><a href="/i/lists/123/followers">팔로워</a></div>' + MEMBERS_DIALOG);
+    assertEqual(isListPageBehindDialog(followersOnly, membersUrl, getMemberListDialog(followersOnly)), true);
+
+    const byUserPath = makePage('', '<div data-testid="primaryColumn"><a href="/owner/lists/tech/members">멤버</a></div>' + MEMBERS_DIALOG);
+    assertEqual(isListPageBehindDialog(byUserPath, parseListUrl('/owner/lists/tech/members'), getMemberListDialog(byUserPath)), true);
+
+    const overHome = makePage('홈 / X', '<div data-testid="primaryColumn"><h2>내 홈 타임라인</h2><a href="/alice">Alice</a></div>' + MEMBERS_DIALOG);
+    assertEqual(isListPageBehindDialog(overHome, membersUrl, getMemberListDialog(overHome)), false);
+
+    const otherList = makePage('', '<div data-testid="primaryColumn"><h2>다른 리스트</h2><a href="/i/lists/999/members">멤버</a></div>' + MEMBERS_DIALOG);
+    assertEqual(isListPageBehindDialog(otherList, membersUrl, getMemberListDialog(otherList)), false, '다른 리스트의 화면');
+
+    const mainLinkOnly = makePage('', '<div data-testid="primaryColumn"><a href="/i/lists/123">리스트</a></div>' + MEMBERS_DIALOG);
+    assertEqual(isListPageBehindDialog(mainLinkOnly, membersUrl, getMemberListDialog(mainLinkOnly)), false, '리스트 첫 화면 링크만으로는 아님');
+
+    assertEqual(isListPageBehindDialog(overList, membersUrl, null), false, '멤버 창이 없으면 false');
+    assertEqual(isListPageBehindDialog(overList, null, getMemberListDialog(overList)), false);
+  });
+
+  it('리스트 화면 위에 뜬 멤버 창: 캐시가 없어도 배경 본문 제목을 이름으로 읽고(믿을 만함) 캐시에 적어 둠', () => {
+    const page = makePage('@owner/테크 뉴스 / X', LIST_BACKGROUND + MEMBERS_DIALOG);
+    const cache = makeCache();
+    const info = {};
+    assertEqual(getListNameFromPage(page, membersUrl, getMemberListDialog(page), cache, info), '테크 뉴스');
+    assertEqual(info.reliable, true);
+    assertDeepEqual(cache.store, { ag_list_name_123: '테크 뉴스' });
+
+    // 본문 제목이 없으면 탭 제목("@owner/테크 뉴스 / X")에서
+    const titleOnly = makePage('@owner/테크 뉴스 / X', '<div data-testid="primaryColumn"><a href="/i/lists/123/members">64 멤버</a></div>' + MEMBERS_DIALOG);
+    assertEqual(getListNameFromPage(titleOnly, membersUrl, getMemberListDialog(titleOnly)), '테크 뉴스');
+  });
+
+  it('리스트 화면을 불러오는 중의 탭 제목 "@undefined/undefined / X" 는 이름으로 읽지 않음 (캐시에도 적지 않음)', () => {
+    // 실제 X: 제목이 "X" → "@undefined/undefined / X" → "리스트 / X" → "@owner/이름 / X" 순서로 바뀌고 본문 제목은 늦게 채워짐
+    const loading = makePage('@undefined/undefined / X', '<div data-testid="primaryColumn"><h2></h2></div>');
+    const cache = makeCache();
+    const info = {};
+    assertEqual(getListNameFromPage(loading, mainUrl, null, cache, info), '리스트 (123)');
+    assertEqual(info.reliable, false);
+    assertDeepEqual(cache.store, {});
+    assertEqual(getListNameFromPage(loading, mainUrl, null, makeCache({ ag_list_name_123: 'undefined' })), '리스트 (123)', '예전에 캐시에 적힌 값도 쓰지 않음');
+
+    const loaded = makePage('@owner/테크 뉴스 / X', '<div data-testid="primaryColumn"><h2>테크 뉴스</h2></div>');
+    assertEqual(getListNameFromPage(loaded, mainUrl, null, cache), '테크 뉴스');
+  });
+
   it('이름을 찾지 못하면 "리스트 (ID)" 임시 이름을 쓰고, 임시 이름은 캐시에 적지 않음', () => {
     const page = makePage('내 홈 타임라인', '<main><h2>내 홈 타임라인</h2></main><div role="dialog"><h2>리스트 멤버</h2></div>');
     const cache = makeCache();

@@ -101,6 +101,16 @@ async function replaceListMembers(rawListName, seenMembers, listId, followRename
   };
 }
 
+// 리스트 메인 화면에서 읽은 실제 이름으로 저장된 같은 리스트의 이름을 맞춤 (임시 이름 "리스트 (ID)" → 실제 이름 등).
+// 저장할 때의 데이터로 다시 판단하므로(applyListRenameFromPage), 그 사이 팝업에서 직접 이름을 지었으면 바꾸지 않음
+async function renameListFromPage(rawListName, listId) {
+  const result = await chrome.storage.local.get(['lists']);
+  const outcome = applyListRenameFromPage(result.lists || {}, rawListName, listId);
+  if (!outcome.changed) return { success: true, changed: false };
+  await chrome.storage.local.set({ lists: outcome.lists });
+  return { success: true, changed: true, from: outcome.from, listName: outcome.to };
+}
+
 // ==========================================
 // 이벤트
 // ==========================================
@@ -136,10 +146,11 @@ chrome.runtime.onInstalled.addListener(() => {
   }).catch(err => console.error('Storage migration failed:', err));
 });
 
-// content script 요청: action → 처리 함수 (data: { listName, members, listId, nameReliable, auto? })
+// content script 요청: action → 처리 함수 (data: { listName, members, listId, nameReliable, auto? }, 이름 맞추기는 { listName, listId })
 const messageHandlers = {
   saveListMembers: data => saveListMembers(data.listName, data.members, data.listId, data.nameReliable === true),
-  replaceListMembers: data => replaceListMembers(data.listName, data.members, data.listId, data.nameReliable === true, data.auto === true)
+  replaceListMembers: data => replaceListMembers(data.listName, data.members, data.listId, data.nameReliable === true, data.auto === true),
+  renameListFromPage: data => renameListFromPage(data.listName, data.listId)
 };
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {

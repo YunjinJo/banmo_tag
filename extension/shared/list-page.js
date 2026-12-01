@@ -110,6 +110,20 @@ function getMemberListDialog(root) {
   return null;
 }
 
+// 멤버 창 뒤의 배경 화면이 바로 이 리스트의 화면인지 (리스트 화면에서 [멤버]를 눌러 창을 연 경우).
+// 리스트 화면의 머리말에는 그 리스트의 멤버 · 팔로워 화면 링크("64 멤버", "2.6천 팔로워")가 있으므로,
+// 배경 본문(primaryColumn)에 이 리스트의 그런 링크가 있으면 리스트 화면으로 봄.
+// 멤버 화면 주소로 바로 들어가 홈 타임라인이 깔린 경우에는 그런 링크가 없음 (트윗 속 링크는 t.co 주소)
+function isListPageBehindDialog(root, urlInfo, dialog) {
+  if (!root || !root.querySelector || !dialog || !urlInfo || !urlInfo.listId) return false;
+  const column = root.querySelector('[data-testid="primaryColumn"]');
+  if (!column || dialog.contains(column)) return false;
+  return Array.from(column.querySelectorAll('a[href]')).some((a) => {
+    const info = parseListUrl(a.getAttribute('href'));
+    return !!info && info.listId === urlInfo.listId && (info.isMembers || info.isFollowers);
+  });
+}
+
 // 요소들의 글자를 정제해 처음으로 나오는 올바른 리스트 이름
 function firstValidCleanName(elements, skipRaw) {
   for (const el of elements) {
@@ -129,7 +143,8 @@ function isRecommendationTitle(text) {
 // reliable: false 인 곳(표시 이름 등 엉뚱한 글자일 수 있음)에서 찾은 이름은 세션 캐시에 저장하지 않음
 // behindDialog: true 인 곳은 멤버 창 뒤의 배경 화면을 읽으므로, 멤버 창이 떠 있으면 건너뜀.
 //   멤버 화면 주소로 바로 들어가면 X 는 홈 타임라인 등 다른 화면을 배경으로 깔고 그 위에 멤버 창을 띄워서,
-//   배경의 "내 홈 타임라인" 같은 제목을 리스트 이름으로 잘못 읽게 됨
+//   배경의 "내 홈 타임라인" 같은 제목을 리스트 이름으로 잘못 읽게 됨.
+//   단, 리스트 화면에서 [멤버]를 눌러 창을 열었으면 배경이 바로 그 리스트 화면이라(isListPageBehindDialog) 읽음
 var AG_LIST_NAME_SOURCES = [
   {
     // 1. 멤버 창의 제목
@@ -190,11 +205,13 @@ var AG_LIST_NAME_SOURCES = [
 function getListNameFromPage(root, urlInfo, dialog, cache, info) {
   const cacheKey = urlInfo && urlInfo.listId ? 'ag_list_name_' + urlInfo.listId : null;
   const context = { root, urlInfo, dialog, cacheKey, cache };
+  // 멤버 창 뒤가 이 리스트의 화면이면 배경의 제목·탭 제목도 이 리스트의 이름
+  const skipBackground = !!dialog && !isListPageBehindDialog(root, urlInfo, dialog);
 
   let candidate = '';
   let reliable = true;
   for (const source of AG_LIST_NAME_SOURCES) {
-    if (dialog && source.behindDialog) continue;
+    if (skipBackground && source.behindDialog) continue;
     candidate = source.find(context);
     if (candidate) {
       reliable = source.reliable;

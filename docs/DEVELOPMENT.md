@@ -50,7 +50,7 @@ dist/              빌드 결과 zip, 파이어폭스용 폴더 dist/firefox/ (g
 | `base.js` | 기본값, 핸들·색·모드 확인, 브라우저 구분 | `mergeHandles`, `parseHandles`, `getBrowserKind` |
 | `i18n.js` | 화면 언어(한국어 · English): 문구 사전, 번역, 팝업 HTML 에 문구 채우기 | `translate`, `applyTranslations`, `normalizeLanguage` |
 | `list-names.js` | 화면에서 읽은 글자를 리스트 이름으로 다듬기, 시스템 단어 걸러내기 | `cleanListName`, `isValidListName` |
-| `list-data.js` | 저장된 리스트 데이터: 정리·저장·교체·직접 추가·멤버 삭제, 뺀 멤버를 자동으로 지워도 되는지 | `sanitizeListsObject`, `applyListSave`, `applyListReplace`, `canAutoRemoveMembers` |
+| `list-data.js` | 저장된 리스트 데이터: 정리·저장·교체·직접 추가·멤버 삭제, 리스트 화면에서 읽은 이름으로 맞추기, 뺀 멤버를 자동으로 지워도 되는지 | `sanitizeListsObject`, `applyListSave`, `applyListReplace`, `applyListRenameFromPage`, `canAutoRemoveMembers` |
 | `list-page.js` | X 리스트 화면 읽기: 주소, 수집해도 되는 화면인지, 리스트 이름, 멤버 | `parseListUrl`, `getListNameFromPage`, `extractMembersFromContainer` |
 | `badges.js` | 타임라인 배지: 핸들 → 리스트 표, 글자 스타일, 트윗에 그리기 | `buildHandleMap`, `applyBadgeStyle`, `renderTweet` |
 | `backup.js` | 백업 만들기·읽기·합치기 | `buildBackup`, `parseBackup`, `mergeImportedLists` |
@@ -87,7 +87,7 @@ dist/              빌드 결과 zip, 파이어폭스용 폴더 dist/firefox/ (g
 
 | 고치려는 것 | 볼 곳 |
 |---|---|
-| 리스트 이름이 잘못 읽힘 | `shared/list-names.js`(다듬기 규칙), `shared/list-page.js` 의 `getListNameFromPage` |
+| 리스트 이름이 잘못 읽힘 · 임시 이름("리스트 (ID)") | `shared/list-names.js`(다듬기 규칙), `shared/list-page.js` 의 `getListNameFromPage`(읽는 곳 `AG_LIST_NAME_SOURCES`, 멤버 창 뒤가 그 리스트 화면인지 `isListPageBehindDialog`), 임시 이름을 실제 이름으로 바꾸는 규칙은 `shared/list-data.js` 의 `resolveListKey` · `applyListRenameFromPage` |
 | 멤버가 빠지거나 추천 계정이 섞임 | `shared/list-page.js` 의 `isExcludedUserCell`, `extractMembersFromContainer` |
 | 배지 위치·모양, 강조·흐리게 | `shared/badges.js`, `styles.css` |
 | 수집하는 시점, 배지를 다시 그리는 시점 | `content.js` |

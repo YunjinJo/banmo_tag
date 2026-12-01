@@ -122,3 +122,22 @@ describe('시스템 단어 리스트 이름 차단 (isValidListName)', () => {
     assertEqual(isValidListName('AI 연구자'), true);
   });
 });
+
+describe('X 가 불러오는 중에 보여 주는 빈 값 (isPlaceholderListName)', () => {
+  it('실제 X 가 리스트 화면을 여는 순간의 탭 제목 "@undefined/undefined / X" 는 리스트 이름이 아님', () => {
+    assertEqual(cleanListName('@undefined/undefined / X'), 'undefined', '정리하면 undefined 만 남음');
+    assertEqual(isPlaceholderListName('undefined'), true);
+    assertEqual(isPlaceholderListName(' Undefined '), true, '대소문자 · 앞뒤 공백 무시');
+    assertEqual(isPlaceholderListName('null'), true);
+    assertEqual(isValidListName(cleanListName('@undefined/undefined / X')), false);
+    assertEqual(isValidListName('null'), false);
+  });
+
+  it('"undefined" 가 들어 있을 뿐인 이름 · 일반 이름은 그대로 · 시스템 단어로 보지는 않음 (저장된 리스트를 지우지 않게)', () => {
+    assertEqual(isPlaceholderListName('undefined behavior 모음'), false);
+    assertEqual(isValidListName('undefined behavior 모음'), true);
+    assertEqual(isPlaceholderListName('뉴스'), false);
+    assertEqual(isPlaceholderListName(''), false);
+    assertEqual(isSystemListName('undefined'), false);
+  });
+});
