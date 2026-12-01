@@ -39,16 +39,21 @@ npm run bump -- X.Y.Z
 ## 3. merge
 
 - 조건: 로컬 검사와 CI 가 모두 통과, `gh pr view <번호> --json mergeable` 이 `MERGEABLE`.
-- 그 사이 main 에 다른 커밋이 들어왔으면(`git merge-base --is-ancestor origin/main HEAD` 가 실패) release 브랜치에 main 을 합치고 검사·CI 를 다시 확인합니다.
+- main 이 그 사이 바뀌었는지는 **merge 바로 앞에서 main 을 다시 받아** 확인합니다(`origin/main` 은 받아 오기 전까지 바뀌지 않음). 바뀌었으면 release 브랜치에 main 을 합쳐 push 하고, 로컬 검사·CI 를 다시 확인한 뒤 이 단계를 처음부터 합니다.
 - 이 릴리스 PR 만 merge 합니다. 열려 있는 다른 PR 은 건드리지 않습니다 (사용자가 merge).
 
 ```powershell
+git fetch -q origin main
+$checkedMain = git rev-parse origin/main
+git merge-base --is-ancestor $checkedMain HEAD; if (-not $?) { "main 이 바뀜 → main 합치고 다시 확인" }
 gh pr merge <번호> --repo YunjinJo/banmo_tag --merge
 gh pr view <번호> --repo YunjinJo/banmo_tag --json mergeCommit --jq .mergeCommit.oid
+git fetch -q origin main; git rev-parse "<merge SHA>^1"   # $checkedMain 과 같아야 함
 ```
 
 - merge 방식은 지금까지와 같은 merge commit 입니다. 브랜치는 지우지 않습니다.
 - 위에서 얻은 merge 커밋 SHA 를 이후 단계에서 씁니다.
+- merge 커밋의 첫 부모가 `$checkedMain` 과 다르면(확인과 merge 사이에 다른 PR 이 들어옴), merge 커밋에는 release 브랜치에서 검사하지 않은 변경이 섞여 있습니다. 이때는 main 에서 그 merge 커밋으로 도는 CI(`gh run list --repo YunjinJo/banmo_tag --branch main --commit <merge SHA>`)가 통과한 뒤에 게시합니다. 실패하면 게시하지 않고 알립니다.
 
 ## 4. 배포 zip 과 릴리스 본문
 

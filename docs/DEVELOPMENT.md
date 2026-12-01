@@ -194,7 +194,7 @@ npx playwright install chromium   # E2E 테스트용 Chromium (일반 Chrome 은
 Claude Code 에 릴리스를 요청하면(`/banmo-release X.Y.Z`) 아래 1–5 를 묻지 않고 끝까지 진행합니다. 검사나 CI 가 실패하거나 PR 을 merge 할 수 없으면 거기서 멈추고 알립니다. 자세한 절차는 [`.claude/skills/banmo-release/SKILL.md`](../.claude/skills/banmo-release/SKILL.md).
 
 1. 버전 올리기 PR: `release/vX.Y.Z` 브랜치에서 `npm run bump -- X.Y.Z` → `[Unreleased]` 내용이 `## [vX.Y.Z]` 항목이 됩니다. `npm run check`, `scripts\build.ps1`, `npm run test:firefox` 를 통과하면 `npm run test:report -- --firefox --write` 로 결과를 기록하고 커밋·push → PR.
-2. PR 의 CI 가 모두 통과하면 merge 합니다(merge commit).
+2. PR 의 CI 가 모두 통과하면 merge 합니다(merge commit). merge 바로 앞에서 main 을 다시 받아(`git fetch origin main`) release 브랜치에 main 이 다 들어 있는지 확인합니다. 그 사이 main 이 바뀌었으면 main 을 합치고 검사·CI 를 다시 확인합니다.
 3. merge 된 main 에서 배포 zip 만들기: `powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1` → `dist\banmo_tag-vX.Y.Z-chrome.zip`, `dist\banmo_tag-vX.Y.Z-firefox.zip`
 4. GitHub Release 게시: 태그 `vX.Y.Z`(merge 커밋), 제목 `banmo_tag vX.Y.Z`, 본문(주요 내용 요약 / 설치 파일 표 / CHANGELOG 의 해당 버전 내용), zip 두 개 첨부.
    ```powershell
