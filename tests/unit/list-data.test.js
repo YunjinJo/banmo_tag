@@ -200,6 +200,23 @@ describe('리스트 메인 화면에서 읽은 이름으로 저장된 이름 맞
     assertEqual(applyListRenameFromPage(null, '테크 뉴스', '555').changed, false);
   });
 
+  it('같은 이름의 직접 만든 리스트(listId 없음)와 합쳐지면, 합친 리스트가 이 X 리스트의 ID 를 이어받음 (멤버 · 직접 만든 표시 유지)', () => {
+    const lists = {
+      'News': { color: '#00aa00', mode: 'normal', members: ['@m'], manual: true },
+      '리스트 (123)': { color: '#ff0055', mode: 'dim', listId: '123', members: ['@a'] }
+    };
+    const outcome = applyListRenameFromPage(lists, 'News', '123');
+    assertEqual(outcome.changed, true);
+    assertDeepEqual(Object.keys(outcome.lists), ['News']);
+    assertEqual(outcome.lists['News'].listId, '123');
+    assertDeepEqual(outcome.lists['News'].members, ['@m', '@a']);
+    assertEqual(outcome.lists['News'].manual, true);
+    // 이제 ID 로 찾을 수 있으므로, 다음에 X 에서 이름이 바뀌어도 따라감 (ID 가 없으면 찾지 못해 그대로였음)
+    const next = applyListRenameFromPage(outcome.lists, 'World News', '123');
+    assertEqual(next.changed, true);
+    assertEqual(next.to, 'World News');
+  });
+
   it('X 가 불러오는 중의 빈 값("undefined")으로는 바꾸지 않고, 예전에 그 이름으로 저장된 리스트는 실제 이름으로 고침', () => {
     assertEqual(applyListRenameFromPage(stored(), 'undefined', '555').changed, false);
     assertEqual(applyListRenameFromPage(stored(), '@undefined/undefined / X', '555').changed, false);

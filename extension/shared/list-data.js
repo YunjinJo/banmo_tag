@@ -231,6 +231,10 @@ function applyListRenameFromPage(rawLists, rawListName, listId) {
   const lists = sanitizeListsObject(JSON.parse(JSON.stringify(rawLists))).newLists;
   const resolved = resolveListKey(lists, name, listId, true);
   if (!resolved.renameFrom || !moveRenamedList(lists, resolved.renameFrom, resolved.key)) return unchanged;
+  // 같은 이름의 직접 만든 리스트(listId 없음)에 합쳐졌으면 그 리스트가 이 X 리스트의 ID 를 이어받음
+  // (applyListSave · applyListReplace 와 같음. 없으면 다음 이름 맞추기 · [X 이름 따르기]가 이 리스트를 찾지 못함).
+  // 다른 ID 의 리스트와는 합치지 않으므로(resolveListKey → pickListKeyForId) 덮어쓸 다른 ID 는 없음
+  lists[resolved.key].listId = listId;
   return { changed: true, lists, from: resolved.renameFrom, to: resolved.key };
 }
 

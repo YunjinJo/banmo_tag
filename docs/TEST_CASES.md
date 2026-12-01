@@ -76,7 +76,7 @@ npm run test:report -- --firefox --write    # 결과를 docs/TEST_RESULTS.md 맨
 
 이 밖에 `npm run lint`(ESLint, 문제 0건)와 `npm run lint:firefox`(파이어폭스용으로 만든 `dist/firefox/` 를 web-ext lint, 오류·경고 0건)를 실행합니다.
 
-### 단위 테스트 (`tests/unit/`, 50개 묶음 · 218건)
+### 단위 테스트 (`tests/unit/`, 50개 묶음 · 219건)
 
 `tests/test-runner.html` 이 `extension/shared/*.js` 를 그대로 불러와 검사합니다 (테스트 파일은 `shared/` 의 파일마다 하나씩). E2E 의 `unit-runner.spec.js` 와 `scripts/build.ps1` 이 실행합니다.
 
@@ -95,7 +95,7 @@ npm run test:report -- --firefox --write    # 결과를 docs/TEST_RESULTS.md 맨
 | U-11 | `list-data.test.js` | 기존 저장 데이터 자동 마이그레이션 (sanitizeListsObject) | 5 |
 | U-12 | `list-data.test.js` | 정제 중 동명 이질 리스트 분리 (sanitizeListsObject) | 4 |
 | U-13 | `list-data.test.js` | 폴백 리스트명 자동 승격 및 listId 기반 병합 (resolveListKey) | 6 |
-| U-14 | `list-data.test.js` | 리스트 메인 화면에서 읽은 이름으로 저장된 이름 맞추기 (applyListRenameFromPage) | 5 |
+| U-14 | `list-data.test.js` | 리스트 메인 화면에서 읽은 이름으로 저장된 이름 맞추기 (applyListRenameFromPage) | 6 |
 | U-15 | `list-data.test.js` | 리스트 저장 통합 파이프라인 및 하이픈 보존 (applyListSave & mergeHandles) | 3 |
 | U-16 | `list-data.test.js` | 멤버 목록 교체 동기화 (applyListReplace) | 4 |
 | U-17 | `list-data.test.js` | 직접 리스트 추가 (applyManualAdd) | 2 |
