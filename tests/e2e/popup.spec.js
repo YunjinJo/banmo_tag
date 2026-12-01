@@ -362,6 +362,24 @@ test.describe('리스트 설정 시트', () => {
     await expect(popup.locator('#list-sheet')).toBeVisible();
   });
 
+  test('임시 이름("리스트 (ID)")인 X 리스트의 시트에만 이유와 실제 이름이 되는 방법을 안내', async ({ context, extensionId, serviceWorker }) => {
+    await setStorage(serviceWorker, {
+      lists: {
+        '리스트 (123)': { color: '#0b74c4', mode: 'normal', listId: '123', members: ['@a'] },
+        '테크': { color: '#0b74c4', mode: 'normal', listId: '456', members: ['@b'] }
+      }
+    });
+    const popup = await openPopup(context, extensionId);
+    await listCard(popup, '리스트 \\(123\\)').click(); // listCard 는 정규식이라 괄호를 이스케이프
+    await expect(popup.locator('#sheet-title')).toHaveText('리스트 (123)');
+    await expect(popup.locator('#sheet-fallback-note')).toContainText('X 에서 이 리스트의 첫 화면');
+    await expect(popup.locator('#sheet-fallback-note')).toContainText('[이름 바꾸기]');
+    await popup.keyboard.press('Escape');
+
+    await openSheet(popup, '테크');
+    await expect(popup.locator('#sheet-fallback-note')).toHaveCount(0);
+  });
+
   test('배지 색(빠른 선택·직접 고르기)과 타임라인 표시(배지만/강조/흐리게)를 바꾸면 저장되고 미리보기에 반영', async ({ context, extensionId, serviceWorker }) => {
     await setStorage(serviceWorker, { lists: { '친구': { color: '#ff0000', mode: 'normal', members: ['@alice'] } } });
     const popup = await openPopup(context, extensionId);
@@ -1124,8 +1142,9 @@ test.describe('언어 (⚙ 설정 → 한국어 / English)', () => {
   // 화면에 있는 모든 글자(숨은 탭·시트 포함)와 title · aria-label · placeholder 중 한국어가 들어 있는 것
   const koreanLeftovers = page => page.evaluate((source) => {
     const hangul = new RegExp(source);
-    // 언어 선택("한국어")과 그 제목("Language · 언어"), 도움말의 언어 설명은 일부러 두 언어로 적음
-    const allowed = text => text.replace(/한국어|언어/g, '');
+    // 언어 선택("한국어")과 그 제목("Language · 언어"), 도움말의 언어 설명은 일부러 두 언어로 적음.
+    // 도움말의 "리스트 (number)" 는 영어 화면에서도 그대로 보이는 임시 리스트 이름(저장 데이터)을 가리킴
+    const allowed = text => text.replace(/한국어|언어|리스트 \(number\)/g, '');
     const found = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {

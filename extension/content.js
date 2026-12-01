@@ -75,6 +75,8 @@
   const seenByList = new Map();
   // 마지막으로 요청한 자동 정리 (리스트 ID + 지울 멤버) — 같은 요청 반복 방지
   let lastAutoRemoveSignature = '';
+  // 마지막으로 요청한 이름 맞추기 (리스트 ID + 이름) — 리스트 메인 화면에서 같은 요청 반복 방지
+  let lastRenameSignature = '';
   let lastSampleAt = 0;
   let endRecheckPending = false;
 
@@ -175,6 +177,7 @@
       // 리스트가 지워졌거나 바뀌었을 수 있으므로, 현재 화면의 멤버를 다시 보낼 수 있게 서명 초기화
       lastSentSignature = '';
       lastAutoRemoveSignature = '';
+      lastRenameSignature = '';
       // 멤버 화면을 이미 끝까지 본 상태에서 저장 목록이 바뀌었으면(백업 가져오기 등) 다시 맞춤
       schedule(syncRemovedMembers, 50);
       changedHandles = diffHandleMaps(oldMap, handleToListsMap);
@@ -235,9 +238,11 @@
     const dialog = getMemberListDialog(document);
 
     // 리스트 메인 화면은 자동 수집 대상이 아니라 아래에서 막히지만, 이름이 가장 확실히 보이는 화면이므로
-    // 막기 전에 이름을 한 번 읽어 세션 캐시를 채워 둠 (이후 멤버 화면에서 사용)
+    // 막기 전에 이름을 한 번 읽어 세션 캐시를 채워 두고(이후 멤버 화면에서 사용), 저장된 이름도 맞춤
     if (urlInfo.isMain && !dialog && !isManual) {
-      getListNameFromPage(document, urlInfo, null, listNameCache);
+      const mainInfo = {};
+      const mainName = getListNameFromPage(document, urlInfo, null, listNameCache, mainInfo);
+      if (mainInfo.reliable === true) followListNameOnMainPage(urlInfo.listId, mainName);
     }
 
     const blockReason = getScrapeBlockReason(urlInfo, dialog || document, dialog, isManual);
@@ -265,6 +270,25 @@
     }
 
     return { success: true, urlInfo, listName, nameReliable, members, atEnd };
+  }
+
+  // 리스트 메인 화면에서 실제 이름을 읽었을 때: 저장된 같은 리스트가 임시 이름("리스트 (ID)")이거나 X 에서 이름이 바뀌었으면
+  // background 에 이름을 맞춰 달라고 요청 (멤버 화면 주소로 바로 들어가 임시 이름으로 저장된 리스트가 여기서 실제 이름이 됨).
+  // 바꿀 게 있을 때만, 같은 요청은 한 번만 보냄 (리스트 화면은 스크롤할 때마다 여기를 지남)
+  function followListNameOnMainPage(listId, listName) {
+    if (!applyListRenameFromPage(listData, listName, listId).changed) return;
+    const signature = listId + '|' + listName;
+    if (signature === lastRenameSignature) return;
+    lastRenameSignature = signature;
+    try {
+      chrome.runtime.sendMessage({ action: 'renameListFromPage', data: { listName, listId } }, (response) => {
+        // 실패했으면 다음에 다시 시도할 수 있게
+        if (chrome.runtime.lastError || !response || !response.success) lastRenameSignature = '';
+      });
+    } catch {
+      lastRenameSignature = '';
+      if (!isContextValid()) shutdown();
+    }
   }
 
   // 스크롤하는 동안에도 지나가는 멤버를 누적 목록에 더함 (저장 요청은 화면 변화가 멈춘 뒤 debouncedProcess 에서)

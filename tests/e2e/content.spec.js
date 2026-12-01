@@ -89,6 +89,65 @@ test.describe('리스트 멤버 자동 수집', () => {
     expect(entry.members).toEqual(['@alice', '@bob']);
   });
 
+  test('리스트 화면에서 [멤버]를 눌러 연 멤버 창이면, 리스트 화면을 먼저 읽지 못했어도 배경의 리스트 이름을 씀 (임시 이름 아님)', async ({ context, serviceWorker }) => {
+    // 배경이 그 리스트 화면인 멤버 창 (본문 제목 + 이 리스트의 멤버 · 팔로워 링크). 세션 캐시는 비어 있음
+    await mockXPage(context, '/i/lists/123/members', 'synthetic/members-modal-over-list.html');
+    const page = await context.newPage();
+    await page.goto(MEMBERS_URL);
+
+    await expect.poll(async () => Object.keys(await getLists(serviceWorker))).toEqual(['Core Members']);
+    expect((await getLists(serviceWorker))['Core Members']).toMatchObject({ listId: '123', members: ['@alice', '@bob'] });
+    expect(await page.evaluate(() => sessionStorage.getItem('ag_list_name_123'))).toBe('Core Members');
+  });
+
+  test('멤버 화면에서 임시 이름("리스트 (ID)")으로 저장된 리스트는, 리스트 화면을 열기만 해도 실제 이름으로 바뀜 (색·표시 방식 유지, 직접 지은 이름은 그대로)', async ({ context, serviceWorker }) => {
+    await mockXPage(context, '/i/lists/123/members', 'synthetic/members-modal-over-home.html');
+    await mockXPage(context, '/i/lists/123', 'synthetic/list-main.html');
+    const page = await context.newPage();
+
+    // 1. 멤버 화면 주소로 바로 들어가면 이름이 화면에 없어 임시 이름으로 저장
+    await page.goto(MEMBERS_URL);
+    await expect.poll(async () => Object.keys(await getLists(serviceWorker))).toEqual(['리스트 (123)']);
+    await setStorage(serviceWorker, {
+      lists: { '리스트 (123)': { color: '#ff0055', mode: 'dim', listId: '123', members: ['@alice', '@bob'] } }
+    });
+
+    // 2. 리스트 화면(첫 화면)만 열어도 이름이 바뀜 — 멤버 화면을 다시 보지 않아도
+    await page.goto('https://x.com/i/lists/123');
+    await expect.poll(async () => Object.keys(await getLists(serviceWorker))).toEqual(['Core Members']);
+    expect((await getLists(serviceWorker))['Core Members']).toEqual({
+      color: '#ff0055', mode: 'dim', listId: '123', members: ['@alice', '@bob']
+    });
+
+    // 3. 팝업에서 직접 지은 이름은 리스트 화면을 열어도 그대로
+    await setStorage(serviceWorker, {
+      lists: { '내가 지은 이름': { color: '#ff0055', mode: 'dim', listId: '123', members: ['@alice'], customName: true } }
+    });
+    await page.reload();
+    await page.waitForTimeout(1500);
+    expect(Object.keys(await getLists(serviceWorker))).toEqual(['내가 지은 이름']);
+  });
+
+  test('리스트 화면을 불러오는 동안의 탭 제목 "@undefined/undefined / X" 로는 이름을 바꾸지 않고, 이름이 채워지면 그 이름으로', async ({ context, serviceWorker }) => {
+    await mockXPage(context, '/i/lists/123', 'synthetic/list-main-loading.html');
+    await setStorage(serviceWorker, {
+      lists: { '리스트 (123)': { color: '#ff0055', mode: 'dim', listId: '123', members: ['@alice'] } }
+    });
+    const page = await context.newPage();
+    await page.goto('https://x.com/i/lists/123');
+
+    // 불러오는 동안 저장된 이름을 자주 확인: "undefined" 로 한 번이라도 바뀌면 실패
+    const seen = new Set();
+    for (let i = 0; i < 60; i++) {
+      Object.keys(await getLists(serviceWorker)).forEach(name => seen.add(name));
+      if (seen.has('Core Members')) break;
+      await page.waitForTimeout(80);
+    }
+    expect([...seen].filter(name => name !== '리스트 (123)' && name !== 'Core Members')).toEqual([]);
+    await expect.poll(async () => Object.keys(await getLists(serviceWorker))).toEqual(['Core Members']);
+    expect(await page.evaluate(() => sessionStorage.getItem('ag_list_name_123'))).toBe('Core Members');
+  });
+
   test('리스트 메인 화면에서 읽은 이름이 있으면, 홈 타임라인 위의 멤버 창에서도 그 이름을 사용', async ({ context, serviceWorker }) => {
     await mockXPage(context, '/i/lists/123', 'synthetic/list-main.html');
     await mockXPage(context, '/i/lists/123/members', 'synthetic/members-modal-over-home.html');
