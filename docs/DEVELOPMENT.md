@@ -10,7 +10,7 @@ banmo_tag 를 고치거나 테스트·빌드·릴리스하는 사람을 위한 �
 - [개발 환경](#개발-환경)
 - [테스트](#테스트)
 - [CI (GitHub Actions)](#ci-github-actions)
-- [릴리스 (수동)](#릴리스-수동)
+- [릴리스](#릴리스)
 - [빌드](#빌드)
 - [문서](#문서)
 
@@ -187,15 +187,21 @@ npx playwright install chromium   # E2E 테스트용 Chromium (일반 Chrome 은
 
 > 브랜치 보호 규칙(필수 검사)을 설정하지 않으면 테스트가 실패하는 코드도 `main` 에 push 될 수 있습니다. 저장소가 공개라 무료 플랜에서도 설정할 수 있습니다(Settings → Branches). 설정하지 않았다면 릴리스하기 전에 GitHub 의 Actions 탭에서 마지막 실행이 통과했는지 확인하세요.
 
-## 릴리스 (수동)
+## 릴리스
 
-릴리스는 GitHub 에서 직접 만듭니다. 릴리스하기 전까지는 버전을 올리지 않고, 변경 사항은 `docs/CHANGELOG.md` 맨 위 `## [Unreleased]` 항목에 모읍니다.
+릴리스는 CI 가 아니라 로컬에서 만듭니다(CI 는 Release 나 배포 파일을 만들지 않음). 릴리스하기 전까지는 버전을 올리지 않고, 변경 사항은 `docs/CHANGELOG.md` 맨 위 `## [Unreleased]` 항목에 모읍니다.
 
-1. 버전 올리기: `npm run bump -- X.Y.Z` → `[Unreleased]` 내용이 `## [vX.Y.Z]` 항목이 됩니다. 내용을 확인하고 커밋·push 합니다.
-2. GitHub Actions 의 CI 가 통과했는지 확인합니다.
-3. 배포 zip 만들기: `powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1` → `dist\banmo_tag-vX.Y.Z-chrome.zip`, `dist\banmo_tag-vX.Y.Z-firefox.zip`
-4. GitHub 저장소 → **Releases** → **Draft a new release** → 태그 `vX.Y.Z` 생성, 제목 `banmo_tag vX.Y.Z`, 본문에 CHANGELOG 의 해당 버전 내용 붙여 넣기, zip 두 개 첨부 → **Publish release**
-5. Chrome 웹 스토어에는 `-chrome.zip`, Mozilla 부가 기능 사이트(addons.mozilla.org)에는 `-firefox.zip` 을 올립니다. 두 zip 은 `manifest.json` 만 다릅니다(크롬 MV3 는 `background.scripts` 를 허용하지 않고, 파이어폭스는 `background.service_worker` 를 지원하지 않음).
+Claude Code 에 릴리스를 요청하면(`/banmo-release X.Y.Z`) 아래 1–5 를 묻지 않고 끝까지 진행합니다. 검사나 CI 가 실패하거나 PR 을 merge 할 수 없으면 거기서 멈추고 알립니다. 자세한 절차는 [`.claude/skills/banmo-release/SKILL.md`](../.claude/skills/banmo-release/SKILL.md).
+
+1. 버전 올리기 PR: `release/vX.Y.Z` 브랜치에서 `npm run bump -- X.Y.Z` → `[Unreleased]` 내용이 `## [vX.Y.Z]` 항목이 됩니다. `npm run check`, `scripts\build.ps1`, `npm run test:firefox` 를 통과하면 `npm run test:report -- --firefox --write` 로 결과를 기록하고 커밋·push → PR.
+2. PR 의 CI 가 모두 통과하면 merge 합니다(merge commit). merge 바로 앞에서 main 을 다시 받아(`git fetch origin main`) release 브랜치에 main 이 다 들어 있는지 확인합니다. 그 사이 main 이 바뀌었으면 main 을 합치고 검사·CI 를 다시 확인합니다.
+3. merge 된 main 에서 배포 zip 만들기: `powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1` → `dist\banmo_tag-vX.Y.Z-chrome.zip`, `dist\banmo_tag-vX.Y.Z-firefox.zip`
+4. GitHub Release 게시: 태그 `vX.Y.Z`(merge 커밋), 제목 `banmo_tag vX.Y.Z`, 본문(주요 내용 요약 / 설치 파일 표 / CHANGELOG 의 해당 버전 내용), zip 두 개 첨부.
+   ```powershell
+   gh release create vX.Y.Z --target <merge 커밋 SHA> --title "banmo_tag vX.Y.Z" --notes-file <본문 파일> dist\banmo_tag-vX.Y.Z-chrome.zip dist\banmo_tag-vX.Y.Z-firefox.zip
+   ```
+   GitHub 웹에서 **Releases** → **Draft a new release** 로 같은 내용을 만들어도 됩니다.
+5. Chrome 웹 스토어에는 `-chrome.zip`, Mozilla 부가 기능 사이트(addons.mozilla.org)에는 `-firefox.zip` 을 올립니다(직접). 두 zip 은 `manifest.json` 만 다릅니다(크롬 MV3 는 `background.scripts` 를 허용하지 않고, 파이어폭스는 `background.service_worker` 를 지원하지 않음).
 
 ## 빌드
 

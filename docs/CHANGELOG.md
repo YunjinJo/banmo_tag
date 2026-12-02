@@ -9,6 +9,9 @@
 
 > 아직 릴리스하지 않은 변경 사항입니다. 새 버전을 릴리스할 때 `npm run bump -- X.Y.Z` 를 실행하면 이 항목이 그 버전의 내용이 됩니다.
 
+### 🧪 Tests · 개발 환경 (확장 프로그램 동작과 무관)
+- **릴리스를 요청하면 GitHub Release 게시까지 한 번에 (`CLAUDE.md`, `.claude/skills/banmo-release/SKILL.md`, `docs/DEVELOPMENT.md`)**: `/banmo-release` 가 버전 올리기 PR 을 만들고, 로컬 검사와 CI 가 모두 통과하면 그 PR 을 merge 한 뒤 배포 zip 두 개를 첨부한 GitHub Release 를 게시합니다. 검사나 CI 가 실패하거나 PR 을 merge 할 수 없으면 merge·게시하지 않고 멈춥니다. 다른 PR 은 지금처럼 사용자가 merge 하고, CI 는 여전히 Release 나 배포 파일을 만들지 않습니다.
+
 ---
 
 ## [v2.0.0] - 2026-12-02

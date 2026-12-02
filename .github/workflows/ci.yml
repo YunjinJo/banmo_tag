@@ -3,7 +3,7 @@ name: CI
 # main 에 push 할 때마다, 그리고 PR(Dependabot 포함)마다:
 #   정적 검사·ESLint·파이어폭스 호환성(web-ext lint) / E2E(크롬 계열 Chromium) /
 #   실제 Firefox 동작 확인 / Windows 단위 테스트 + zip 패키징 확인
-# 릴리스는 GitHub 에서 직접(수동으로) 만듭니다. 이 워크플로는 Release 나 배포 파일을 만들지 않으며,
+# 릴리스는 CI 가 아니라 로컬에서 만듭니다(docs/DEVELOPMENT.md "릴리스", /banmo-release). 이 워크플로는 Release 나 배포 파일을 만들지 않으며,
 # 저장소 쓰기 권한도 없습니다(permissions: contents: read).
 on:
   push:

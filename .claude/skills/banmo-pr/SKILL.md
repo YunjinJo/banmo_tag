@@ -63,4 +63,4 @@ gh pr checks <번호> --repo YunjinJo/banmo_tag --watch --interval 15
 ```
 
 - 결과(정적 검사, E2E, 파이어폭스, Windows 테스트·패키징)를 확인하고, 실패하면 로그(`gh run view <id> --log-failed`)를 보고 고친 뒤 다시 push 합니다.
-- 사용자에게 PR 링크와 결과를 알립니다. **merge 는 요청이 있을 때만** 합니다.
+- 사용자에게 PR 링크와 결과를 알립니다. **merge 는 요청이 있을 때만** 합니다 (사용자가 요청한 릴리스의 릴리스 PR 은 `/banmo-release` 가 merge).

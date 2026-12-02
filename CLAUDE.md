@@ -5,8 +5,8 @@ X(Twitter) 타임라인에서 리스트 멤버에게 배지를 붙이는 브라�
 ## 작업 규칙 (꼭 지킬 것)
 
 1. **브랜치 → PR**: `main` 에 직접 커밋·push 하지 않습니다. 최신 `main` 에서 `feature/<작업 이름>`(기능·개선) 또는 `bugfix/<작업 이름>`(버그 수정) 브랜치를 만들고, 커밋·push 후 `gh pr create` 로 PR 을 만듭니다. `.claude/hooks/block-main-commit.js` 훅이 main 커밋·push 를 막습니다. `/banmo-pr` 스킬이 이 절차를 따릅니다.
-2. **merge 는 사용자가**: PR 은 사용자가 검토 후 merge 합니다. 요청이 없으면 merge 하지 않습니다.
-3. **버전을 올리지 않음**: 릴리스는 사용자가 GitHub 에서 직접 만듭니다. 사용자가 요청하기 전에는 `extension/manifest.json` 버전을 올리지 않고, 변경 내용은 `docs/CHANGELOG.md` 맨 위 `## [Unreleased]` 에 적습니다. CI 는 Release·배포 파일을 만들지 않습니다(다시 추가하지 말 것). 릴리스 준비는 `/banmo-release`.
+2. **merge 는 사용자가**: PR 은 사용자가 검토 후 merge 합니다. 요청이 없으면 merge 하지 않습니다. 예외는 사용자가 요청한 릴리스의 릴리스 PR 하나뿐입니다(아래 3).
+3. **버전은 릴리스 요청 때만**: 사용자가 릴리스를 요청하기 전에는 `extension/manifest.json` 버전을 올리지 않고, 변경 내용은 `docs/CHANGELOG.md` 맨 위 `## [Unreleased]` 에 적습니다. 사용자가 릴리스를 요청하면 **버전 올리기 PR → 검사·CI 통과 확인 → 그 PR merge → 배포 zip 빌드 → `gh release create` 로 GitHub Release 게시**까지 묻지 않고 진행합니다(절차와 멈추는 경우는 `/banmo-release`, `.claude/skills/banmo-release/SKILL.md`). 요청 없이 릴리스를 시작하지 않습니다. CI 는 Release·배포 파일을 만들지 않습니다(다시 추가하지 말 것). Chrome 웹 스토어·AMO 업로드는 사용자가 합니다.
 4. **검증 후 보고**: 코드를 바꾸면 아래 검사를 돌리고, PR 의 CI 결과까지 확인해 알립니다. 실패를 숨기지 않습니다.
 5. **커밋 메시지·PR 에 모델 이름을 넣지 않습니다.**
 
@@ -21,6 +21,7 @@ X(Twitter) 타임라인에서 리스트 멤버에게 배지를 붙이는 브라�
 | `powershell -ExecutionPolicy Bypass -File tests\run-tests.ps1` | `shared/` 단위 테스트(`tests/unit/`)만 (Node.js 없이) |
 | `npm run bump -- X.Y.Z` | **사용자가 릴리스를 요청할 때만**: `[Unreleased]` → 새 버전 항목 |
 | `gh pr checks <번호> --watch` | PR 의 CI 결과 기다리기 |
+| `gh release create vX.Y.Z --target <merge SHA> ...` | **사용자가 릴리스를 요청할 때만**: 릴리스 PR merge 뒤 GitHub Release 게시 (`/banmo-release`) |
 
 ## 구조
 
