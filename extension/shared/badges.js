@@ -21,9 +21,16 @@ var AG_FONT_LABELS = {
 };
 var AG_LIST_STYLE_KEYS = ['textColor', 'fontSize', 'fontFamily'];
 
-// 트윗과 그 안의 작성자 이름 영역 (X 화면 구조에 의존. 바꾸면 tests/fixtures/ 와 shared/health.js 도 함께 봄)
-var AG_TWEET_SELECTOR = 'article[data-testid="tweet"]';
-var AG_USER_NAME_SELECTOR = '[data-testid="User-Name"]';
+// 트윗과 그 안의 작성자 이름 영역 (X 화면 구조에 의존. 바꾸면 tests/fixtures/ 와 shared/health.js 도 함께 봄).
+// X 는 계정마다 예전 화면과 새 화면(2026-12, data-testid 가 없음)을 섞어 보여 주므로 둘 다 찾음
+var AG_TWEET_SELECTOR = [
+  'article[data-testid="tweet"]', // 예전 화면
+  '[role="article"][data-navigation-stop]', // 새 화면: 타임라인 · 답글의 트윗
+  '[data-navigation-stop]:not([data-href]) > article:not([role])' // 새 화면: 트윗 하나를 연 화면의 그 트윗 (자기 주소 링크가 없음)
+].join(', ');
+var AG_USER_NAME_SELECTOR = '[data-testid="User-Name"]'; // 예전 화면만. 새 화면은 getTweetAuthors 가 "@핸들" 글자로 찾음
+var AG_HANDLE_TEXT_SELECTOR = 'span[dir="ltr"]';
+var AG_QUOTE_SELECTOR = '[data-slot="embedded-tweet-frame"]'; // 새 화면의 인용 트윗 카드
 
 // 타임라인 배지 표시 설정 (chrome.storage.local 의 displaySettings, 팝업 [설정] 시트)
 //   maxBadges: 이름 옆에 보일 배지 수 (0 = 모두). 넘치면 배지 순서가 뒤인 리스트를 "+N" 하나로 묶음
@@ -39,10 +46,14 @@ var AG_BADGE_RADII = { round: '12px', square: '4px' };
 var AG_DIM_OPACITY = { light: 0.65, normal: 0.45, strong: 0.25 };
 
 // 흐리게 모드에서 흐리게 할 트윗 부분 (프로필 사진·본문·미디어·버튼). 이름과 배지 줄은 또렷하게 둠.
-// styles.css 의 [data-ag-dim="body"] 규칙과 같은 목록이어야 합니다.
+// styles.css 의 [data-ag-dim="body"] 규칙과 같은 목록이어야 합니다 (정적 검사가 확인).
+// [data-navigation-stop] 으로 시작하는 것은 새 화면용: 이름은 <span> 안에, 본문 글은 <div> 바로 아래 div[dir="auto"] 에 있음
 var AG_DIM_TARGET_SELECTOR = [
   '[data-testid="Tweet-User-Avatar"]', '[data-testid="tweetText"]', '[data-testid="tweetPhoto"]',
-  '[data-testid="card.wrapper"]', '[data-testid="videoPlayer"]', '[data-testid="videoComponent"]', '[role="group"]'
+  '[data-testid="card.wrapper"]', '[data-testid="videoPlayer"]', '[data-testid="videoComponent"]', '[role="group"]',
+  '[data-navigation-stop] img:not(span *)', '[data-navigation-stop] video',
+  '[data-navigation-stop] div > div[dir="auto"]',
+  '[data-navigation-stop] [id$="-attachments"] > :not([data-slot="embedded-tweet-frame"])'
 ].join(', ');
 
 // ==========================================
@@ -211,11 +222,48 @@ function countListsWithStyle(lists) {
 // 트윗에 배지 그리기
 // ==========================================
 
-// 배지를 붙일 위치: 이름 링크(<a>)의 부모, 링크가 없으면(인용 트윗 등) 이름 영역의 첫 요소
+// 트윗 안의 작성자 이름 영역들: [{ element, isMain }]. isMain 은 이 트윗을 쓴 사람, 나머지는 인용된 트윗을 쓴 사람
+// - 예전 화면: data-testid="User-Name" 이 화면에 나오는 순서대로이고, 첫 번째가 쓴 사람
+// - 새 화면: 이름 영역에 표시가 없어(인용 트윗에는 id 도 링크도 없음) "@핸들" 글자에서 거슬러 올라감.
+//   트윗과 인용 카드마다 첫 번째 "@핸들" 만 봄 (그 뒤의 "@핸들" 은 답글 대상이나 본문의 언급)
+function getTweetAuthors(tweet) {
+  const named = tweet.querySelectorAll(AG_USER_NAME_SELECTOR);
+  if (named.length > 0) return Array.from(named, (element, index) => ({ element, isMain: index === 0 }));
+
+  const authors = [];
+  const seenCards = new Set();
+  tweet.querySelectorAll(AG_HANDLE_TEXT_SELECTOR).forEach((span) => {
+    if (!AG_HANDLE_RE.test(span.textContent.trim())) return;
+    const card = span.closest(AG_QUOTE_SELECTOR) || tweet;
+    if (seenCards.has(card)) return;
+    seenCards.add(card);
+    const element = getNameAreaFromHandle(span, card);
+    if (element) authors.push({ element, isMain: card === tweet });
+  });
+  return authors;
+}
+
+// 새 화면의 "@핸들" 글자를 감싼 이름 영역: <div><span>이름 · 인증 표시</span><span>@핸들</span></div>.
+// 자식이 하나뿐인 껍데기를 지나 처음으로 형제(이름)가 있는 곳까지 올라감. card 안에서 못 찾으면 null
+function getNameAreaFromHandle(span, card) {
+  let el = span;
+  while (el.parentElement && el.parentElement !== card) {
+    el = el.parentElement;
+    if (el.children.length > 1) return el;
+  }
+  return null;
+}
+
+// 배지를 붙일 위치: 이름 링크(<a>)의 부모, 링크가 없으면(인용 트윗 등) 이름 영역의 첫 요소.
+// 이름 옆에 소속 회사 배지의 링크(/회사)가 있을 수 있으므로 작성자의 프로필 링크만 봄
 function getBadgeAnchor(userInfoDiv) {
   if (!userInfoDiv) return null;
-  const link = userInfoDiv.querySelector('a');
-  if (link && link.parentNode) return link.parentNode;
+  const author = getHandleFromUserInfo(userInfoDiv);
+  const link = Array.from(userInfoDiv.querySelectorAll('a')).find((a) => {
+    const handle = getHandleFromProfileHref(a.getAttribute('href'));
+    return !author || (handle && '@' + handle.toLowerCase() === author);
+  });
+  if (link) return link.parentNode;
   return userInfoDiv.firstElementChild || userInfoDiv;
 }
 
@@ -233,15 +281,20 @@ function splitTimelineBadges(lists, max) {
   return { visible: unique.slice(0, limit), hidden: unique.slice(limit) };
 }
 
-// 트윗 작성자 이름 영역에서 "@handle"(소문자)
+// 트윗 작성자 이름 영역에서 "@handle"(소문자). 없으면 null
+// 표시 이름은 누구나 "@아무개" 로 지을 수 있고, 프로필 링크도 소속 회사 배지의 링크(/회사)일 수 있으므로 한 가지만 믿지 않음:
+//   1. "@핸들" 글자와 프로필 링크가 가리키는 사람이 같으면 그 사람
+//   2. 링크가 없거나(인용 트윗) 회사 링크뿐이면 "@핸들" 모양인 마지막 글자 (표시 이름 다음에 핸들이 옴)
+//   3. 글자가 없으면 첫 프로필 링크
 function getHandleFromUserInfo(userInfoDiv) {
-  const handleSpan = Array.from(userInfoDiv.querySelectorAll('span'))
-    .find(span => span.textContent.trim().startsWith('@'));
-  if (handleSpan) return handleSpan.textContent.trim().toLowerCase();
-
-  const link = userInfoDiv.querySelector('a[href^="/"]');
-  const handle = link && getHandleFromProfileHref(link.getAttribute('href'));
-  return handle ? '@' + handle.toLowerCase() : null;
+  const texts = Array.from(userInfoDiv.querySelectorAll('span'))
+    .filter(span => !span.closest('.ag-badges-wrapper')) // 우리가 붙인 배지 글자는 제외
+    .map(span => span.textContent.trim().toLowerCase())
+    .filter(text => AG_HANDLE_RE.test(text));
+  const linked = Array.from(userInfoDiv.querySelectorAll('a[href^="/"]'), a => getHandleFromProfileHref(a.getAttribute('href')))
+    .filter(Boolean)
+    .map(handle => '@' + handle.toLowerCase());
+  return linked.find(handle => texts.indexOf(handle) !== -1) || texts[texts.length - 1] || linked[0] || null;
 }
 
 // 이름 영역 옆에 리스트 배지들을 붙임 (이미 붙인 배지는 지우고 새로 그림).
@@ -299,26 +352,28 @@ function resetTweetStyle(tweet) {
 // 트윗 하나 처리: 작성자(와 인용된 작성자)마다 배지, 원 작성자의 리스트 모드로 강조/흐리게.
 // handleMap 은 buildHandleMap 의 결과, badgeSettings 는 공통 글자 스타일, displaySettings 는 표시 설정, lang 은 +N 툴팁의 언어
 function renderTweet(tweet, handleMap, badgeSettings, displaySettings, lang) {
-  const userInfoDivs = tweet.querySelectorAll(AG_USER_NAME_SELECTOR);
-  if (userInfoDivs.length === 0) return;
+  const authors = getTweetAuthors(tweet);
+  if (authors.length === 0) return;
   const display = normalizeDisplaySettings(displaySettings);
 
   // X 가 가상 스크롤로 트윗 DOM 을 다른 작성자 트윗에 재사용해도, 작성자 핸들 서명이 다르면 초기화 후 다시 그림
-  const handles = Array.from(userInfoDivs, getHandleFromUserInfo);
+  const handles = authors.map(author => getHandleFromUserInfo(author.element));
   const handlesKey = handles.map(h => h || '').join(',') || 'none';
-  if (tweet.dataset.agProcessed === handlesKey) return;
+  // 작성자가 같아도 X 가 이름 줄만 새로 그리면(방송 중 표시가 붙을 때 등) 배지가 함께 사라지므로, 있어야 할 배지가 모두 있을 때만 건너뜀
+  const hasAllBadges = authors.every(({ element, isMain }, index) =>
+    !handleMap[handles[index]] || (!isMain && !display.quoteBadges) || element.querySelector('.ag-badges-wrapper') !== null);
+  if (tweet.dataset.agProcessed === handlesKey && hasAllBadges) return;
   if (tweet.dataset.agProcessed) resetTweetStyle(tweet);
 
   let highlightColor = '';
   let shouldDim = false;
 
-  userInfoDivs.forEach((userInfoDiv, index) => {
+  authors.forEach(({ element, isMain }, index) => {
     const handle = handles[index];
     const lists = handle && handleMap[handle];
     if (!lists) return;
 
-    const isMainAuthor = index === 0;
-    if (isMainAuthor) {
+    if (isMain) {
       lists.forEach((list) => {
         // 여러 강조 리스트에 속하면 배지 순서가 가장 앞인 리스트의 색상 사용
         if (list.mode === 'highlight' && !highlightColor) highlightColor = list.color;
@@ -326,7 +381,7 @@ function renderTweet(tweet, handleMap, badgeSettings, displaySettings, lang) {
       });
     }
     // 인용 트윗 작성자 배지는 설정에서 끌 수 있음
-    if (isMainAuthor || display.quoteBadges) addBadges(userInfoDiv, lists, isMainAuthor, badgeSettings, display, lang);
+    if (isMain || display.quoteBadges) addBadges(element, lists, isMain, badgeSettings, display, lang);
   });
 
   // 강조가 흐리게보다 우선

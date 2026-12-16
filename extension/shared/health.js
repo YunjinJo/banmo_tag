@@ -9,12 +9,15 @@ var AG_HEALTH_AREA_LABELS = { members: 'health.area.members', timeline: 'health.
 var AG_NAV_PATHS = ['home', 'explore', 'notifications', 'messages', 'lists', 'bookmarks', 'settings', 'i',
   'search', 'compose', 'jobs', 'premium', 'communities', 'tos', 'privacy'];
 
-// 컨테이너 안의 사용자 프로필 링크(/handle) 수 (중복·메뉴 링크 제외)
+// 알림 화면의 알림 한 개 (예전 화면, 새 화면)
+var AG_NOTIFICATION_SELECTOR = 'article[data-testid="notification"], [role="link"][data-navigation-stop] > article';
+
+// 컨테이너 안의 사용자 프로필 링크(/handle) 수 (중복·메뉴 링크 제외). 새 화면은 사용자 줄이 <a> 가 아니라 data-href 를 가진 상자
 function countProfileLinks(container) {
   if (!container || !container.querySelectorAll) return 0;
   const handles = new Set();
-  container.querySelectorAll('a[href^="/"]').forEach((a) => {
-    const handle = getHandleFromProfileHref(a.getAttribute('href'));
+  container.querySelectorAll('a[href^="/"], [data-href^="/"]').forEach((el) => {
+    const handle = getHandleFromProfileHref(el.getAttribute('href') || el.getAttribute('data-href'));
     if (handle && AG_NAV_PATHS.indexOf(handle.toLowerCase()) === -1) handles.add(handle.toLowerCase());
   });
   return handles.size;
@@ -26,17 +29,19 @@ function countProfileLinks(container) {
 // - null                                        판단할 수 없음 (로딩 중, 트윗이 거의 없는 화면 등)
 function diagnoseStructure(doc, urlInfo, dialog) {
   if (!doc || !doc.querySelectorAll) return null;
-  if (urlInfo && (urlInfo.isMembers || dialog)) return diagnoseMembersView(doc, dialog);
+  if (urlInfo && (urlInfo.isMembers || dialog)) return diagnoseMembersView(doc, urlInfo, dialog);
   return diagnoseTimeline(doc);
 }
 
-function diagnoseMembersView(doc, dialog) {
+function diagnoseMembersView(doc, urlInfo, dialog) {
   const suspect = message => ({ area: 'members', ok: false, message });
-  const container = dialog || doc.querySelector('[data-testid="primaryColumn"], main[role="main"]');
+  let container = dialog || getPageColumn(doc);
   if (!container) {
     return countProfileLinks(doc) >= 3 ? suspect('health.noPrimaryColumn') : null;
   }
-  if (container.querySelector('[data-testid="UserCell"]')) return { area: 'members', ok: true };
+  if (findUserCells(container).length > 0) return { area: 'members', ok: true };
+  // 리스트 화면 위에 멤버 창이 뜨는 중: 본문(리스트 트윗)에 멤버가 없는 것은 정상이므로, 알아보지 못한 창이 있을 때만 그 창을 봄
+  if (!dialog && isListPageColumn(container, urlInfo)) container = doc.querySelector('[role="dialog"]');
   return countProfileLinks(container) >= 3 ? suspect('health.noUserCell') : null;
 }
 
@@ -44,11 +49,11 @@ function diagnoseTimeline(doc) {
   const suspect = message => ({ area: 'timeline', ok: false, message });
   const tweets = doc.querySelectorAll(AG_TWEET_SELECTOR);
   if (tweets.length === 0) {
-    return doc.querySelectorAll('article').length >= 3
-      ? suspect('health.noTweet')
-      : null;
+    // 알림 화면의 알림, 뉴스 화면의 기사 카드(사용자 링크가 없음)도 article 이지만 트윗이 아님
+    const others = Array.from(doc.querySelectorAll('article')).filter(a => !a.matches(AG_NOTIFICATION_SELECTOR) && countProfileLinks(a) > 0);
+    return others.length >= 3 ? suspect('health.noTweet') : null;
   }
-  const hasAuthorName = Array.from(tweets).some(t => t.querySelector(AG_USER_NAME_SELECTOR));
+  const hasAuthorName = Array.from(tweets).some(t => getTweetAuthors(t).length > 0);
   if (hasAuthorName) return { area: 'timeline', ok: true };
   return tweets.length >= 3 ? suspect('health.noUserName') : null;
 }

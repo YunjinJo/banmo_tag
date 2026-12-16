@@ -1,14 +1,27 @@
 // shared/list-page.js — X 리스트 화면 읽기 (주소 · 수집해도 되는 화면인지 · 리스트 이름 · 멤버)
 // X 의 화면 구조(data-testid 등)에 의존하는 부분입니다. 선택자를 바꾸면 tests/fixtures/ 와 shared/health.js 도 함께 봅니다.
+// X 는 계정마다 예전 화면과 새 화면(2026-12)을 섞어 보여 주므로 둘 다 읽습니다.
+//   예전 화면: data-testid 가 있고, 멤버 화면은 "리스트 멤버" 창. 목록은 cellInnerDiv 줄(부모에 min-height)
+//   새 화면  : data-testid 가 없고, 멤버 화면은 보통 화면(내 리스트는 멤버 · 추천 탭이 있는 관리 창). 목록은 ul > li[data-index] (ul 에 height)
 // ⚠️ shared/ 파일의 최상위에는 function 선언과 var 만 씁니다 (이유는 shared/base.js 머리말).
 
 // ==========================================
 // 규칙 (탭 이름 · 경로 · 추천 영역 표기)
 // ==========================================
 
-// 리스트 화면의 탭 이름
+// 리스트 화면의 탭 이름 (getActiveTabText 가 "멤버 (22)" 의 멤버 수를 뗀 글자와 비교)
 var AG_MEMBER_TAB_NAMES = ['구성원', '멤버', 'Members'];
-var AG_SUGGESTED_TAB_NAMES = ['추천', 'Suggested'];
+var AG_SUGGESTED_TAB_NAMES = ['추천', '추천됨', 'Suggested'];
+
+// 사용자 한 명의 칸: 예전 화면은 UserCell, 새 화면은 목록 줄 바로 아래의 프로필 링크 상자 (findUserCells 가 씀)
+var AG_USER_CELL_SELECTOR = '[data-testid="UserCell"], li[data-index] > [role="link"][data-navigation-stop][data-href]';
+// 그 칸이 들어 있는 가상 스크롤 목록의 줄
+var AG_LIST_ROW_SELECTOR = 'div[data-testid="cellInnerDiv"], li[data-index]';
+// 새 화면에만 있는 표시 (html 의 속성은 내용을 불러오기 전부터 있음)
+var AG_NEW_LAYOUT_SELECTOR = 'html[data-app-version], [data-app-frame], [data-top-chrome]';
+
+// 새 화면이 멤버를 한 번에 불러오는 수
+var AG_NEW_LIST_PAGE_SIZE = 20;
 
 // "/user/lists/..." 형식에서 user 자리에 올 수 없는 경로
 var AG_NON_USER_LIST_PATHS = ['i', 'lists', 'home', 'explore', 'notifications', 'messages'];
@@ -31,7 +44,8 @@ var AG_HEADING_SELECTOR = 'h1, h2, h3, [role="heading"]';
 // ==========================================
 
 // 리스트 주소 분석. 전체 URL 과 pathname 모두 지원.
-//   /i/lists/:id[/members|/followers]  또는  /:user/lists/:slug[/members|/followers]
+//   /i/lists/:id[/하위 화면]  또는  /:user/lists/:slug[/하위 화면]
+//   하위 화면: members(멤버. 새 화면의 관리 창은 members/suggested), followers · subscribers(팔로워), info(정보 수정) 등
 // 반환: { listId, isMembers, isFollowers, isMain } 또는 리스트 주소가 아니면 null
 function parseListUrl(pathnameOrUrl) {
   const path = String(pathnameOrUrl || '')
@@ -42,24 +56,43 @@ function parseListUrl(pathnameOrUrl) {
   const toListInfo = (listId, subpage) => ({
     listId,
     isMembers: subpage === 'members',
-    isFollowers: subpage === 'followers',
+    isFollowers: subpage === 'followers' || subpage === 'subscribers',
     isMain: !subpage
   });
 
-  const byId = path.match(/^\/i\/lists\/([^\/]+)(?:\/(members|followers))?/);
+  const byId = path.match(/^\/i\/lists\/([^\/]+)(?:\/([^\/]+))?/);
   if (byId) return toListInfo(byId[1], byId[2]);
 
-  const byUser = path.match(/^\/([^\/]+)\/lists\/([^\/]+)(?:\/(members|followers))?/);
+  const byUser = path.match(/^\/([^\/]+)\/lists\/([^\/]+)(?:\/([^\/]+))?/);
   if (byUser && AG_NON_USER_LIST_PATHS.indexOf(byUser[1]) === -1) return toListInfo(byUser[2], byUser[3]);
 
   return null;
 }
 
-// 선택된 탭의 글자 ("구성원" / "추천" 등). 탭이 없으면 null
+// 새 화면(2026-12)인지
+function isNewLayout(root) {
+  return !!(root && root.querySelector && root.querySelector(AG_NEW_LAYOUT_SELECTOR));
+}
+
+// 화면의 본문 영역. 없으면 null (예전 화면은 사이드바를 뺀 primaryColumn)
+function getPageColumn(root) {
+  if (!root || !root.querySelector) return null;
+  return root.querySelector('[data-testid="primaryColumn"]') || root.querySelector('main');
+}
+
+// 탭의 글자에서 이름만. 새 화면은 멤버 수가 붙고 같은 글자가 두 번 들어 있음 (굵은 글자 자리 잡기용): "멤버 (22)멤버 (22)" → "멤버"
+function getTabName(tab) {
+  let text = tab.textContent.trim();
+  const half = text.length / 2;
+  if (text && text.slice(0, half) === text.slice(half)) text = text.slice(0, half);
+  return text.replace(/\s*\([^()]*\)$/, '').trim();
+}
+
+// 선택된 탭의 이름 ("구성원" / "추천" 등). 탭이 없으면 null
 function getActiveTabText(root) {
   if (!root || !root.querySelector) return null;
   const tab = root.querySelector('[role="tab"][aria-selected="true"]');
-  return tab ? tab.textContent.trim() : null;
+  return tab ? getTabName(tab) : null;
 }
 
 // 지금 화면에서 멤버를 수집하면 안 되는 이유 (안내 문구 키, shared/i18n.js). 수집해도 되면 null
@@ -104,24 +137,38 @@ function getMemberListDialog(root) {
       headingText.includes('멤버') ||
       headingText.includes('구성원') ||
       headingText.includes('Member') ||
-      dialog.querySelector('[data-testid="UserCell"]') !== null;
+      dialog.querySelector('[data-testid="UserCell"]') !== null ||
+      isNewMemberDialog(dialog);
     if (looksLikeMemberDialog) return dialog;
   }
   return null;
 }
 
-// 멤버 창 뒤의 배경 화면이 바로 이 리스트의 화면인지 (리스트 화면에서 [멤버]를 눌러 창을 연 경우).
+// 새 화면의 멤버 관리 창인지: 제목이 "내 리스트에 추가하기" 라 제목으로는 알 수 없으므로, 멤버 탭이나 [추가]/[삭제] 버튼이 있는 사용자 줄로 확인
+function isNewMemberDialog(dialog) {
+  const hasMemberTab = Array.from(dialog.querySelectorAll('[role="tab"]'))
+    .some(tab => AG_MEMBER_TAB_NAMES.indexOf(getTabName(tab)) !== -1);
+  return hasMemberTab || findUserCells(dialog).some(cell => cell.querySelector('button[aria-pressed]') !== null);
+}
+
+// 본문이 이 리스트의 첫 화면(리스트 트윗이 보이는 화면)인지.
 // 리스트 화면의 머리말에는 그 리스트의 멤버 · 팔로워 화면 링크("64 멤버", "2.6천 팔로워")가 있으므로,
-// 배경 본문(primaryColumn)에 이 리스트의 그런 링크가 있으면 리스트 화면으로 봄.
-// 멤버 화면 주소로 바로 들어가 홈 타임라인이 깔린 경우에는 그런 링크가 없음 (트윗 속 링크는 t.co 주소)
-function isListPageBehindDialog(root, urlInfo, dialog) {
-  if (!root || !root.querySelector || !dialog || !urlInfo || !urlInfo.listId) return false;
-  const column = root.querySelector('[data-testid="primaryColumn"]');
-  if (!column || dialog.contains(column)) return false;
+// 본문에 이 리스트의 그런 링크가 있으면 리스트 화면으로 봄 (트윗 속 링크는 t.co 주소라 섞이지 않음)
+function isListPageColumn(column, urlInfo) {
+  if (!column || !urlInfo || !urlInfo.listId) return false;
   return Array.from(column.querySelectorAll('a[href]')).some((a) => {
     const info = parseListUrl(a.getAttribute('href'));
     return !!info && info.listId === urlInfo.listId && (info.isMembers || info.isFollowers);
   });
+}
+
+// 멤버 창 뒤의 배경 화면이 바로 이 리스트의 화면인지 (리스트 화면에서 [멤버]를 눌러 창을 연 경우).
+// 멤버 화면 주소로 바로 들어가 홈 타임라인이 깔린 경우에는 false
+function isListPageBehindDialog(root, urlInfo, dialog) {
+  if (!dialog) return false;
+  const column = getPageColumn(root);
+  if (!column || dialog.contains(column)) return false;
+  return isListPageColumn(column, urlInfo);
 }
 
 // 요소들의 글자를 정제해 처음으로 나오는 올바른 리스트 이름
@@ -145,14 +192,26 @@ function isRecommendationTitle(text) {
 //   멤버 화면 주소로 바로 들어가면 X 는 홈 타임라인 등 다른 화면을 배경으로 깔고 그 위에 멤버 창을 띄워서,
 //   배경의 "내 홈 타임라인" 같은 제목을 리스트 이름으로 잘못 읽게 됨.
 //   단, 리스트 화면에서 [멤버]를 눌러 창을 열었으면 배경이 바로 그 리스트 화면이라(isListPageBehindDialog) 읽음
+// layout: 'old'(예전 화면) | 'new'(새 화면)인 곳은 그 화면에서만 읽음. 새 화면의 멤버 · 팔로워 화면과 관리 창에는 리스트 이름이 없고,
+//   창 제목("내 리스트에 추가하기")이나 탭 제목("X에서 @owner/이름")을 이름으로 잘못 읽을 수 있음
 var AG_LIST_NAME_SOURCES = [
   {
+    // 새 화면: 리스트 첫 화면의 제목. 본문이 이 리스트의 첫 화면인지 확인하고 읽음 (화면을 옮기는 순간 이전 화면이 남아 있을 수 있음)
+    layout: 'new',
+    reliable: true,
+    find: ({ root, urlInfo }) => (isListPageColumn(getPageColumn(root), urlInfo)
+      ? firstValidCleanName(root.querySelectorAll('main h1, [data-top-chrome] h2'))
+      : '')
+  },
+  {
     // 1. 멤버 창의 제목
+    layout: 'old',
     reliable: true,
     find: ({ dialog }) => (dialog ? firstValidCleanName(dialog.querySelectorAll('h2, h1, [role="heading"]')) : '')
   },
   {
     // 2. 본문 제목 (멤버 창이 없을 때 가장 믿을 만함)
+    layout: 'old',
     reliable: true,
     behindDialog: true,
     find: ({ root }) => firstValidCleanName(
@@ -171,6 +230,7 @@ var AG_LIST_NAME_SOURCES = [
   },
   {
     // 4. 브라우저 탭 제목 (" - " 로 자르지 않고 시스템 문구만 지워 "AI - 연구자" 같은 이름 보존)
+    layout: 'old',
     reliable: true,
     behindDialog: true,
     find: ({ root }) => {
@@ -180,6 +240,7 @@ var AG_LIST_NAME_SOURCES = [
   },
   {
     // 5. 상단 바의 짧은 글자
+    layout: 'old',
     reliable: false,
     behindDialog: true,
     find: ({ root }) => {
@@ -207,10 +268,12 @@ function getListNameFromPage(root, urlInfo, dialog, cache, info) {
   const context = { root, urlInfo, dialog, cacheKey, cache };
   // 멤버 창 뒤가 이 리스트의 화면이면 배경의 제목·탭 제목도 이 리스트의 이름
   const skipBackground = !!dialog && !isListPageBehindDialog(root, urlInfo, dialog);
+  const layout = isNewLayout(root) ? 'new' : 'old';
 
   let candidate = '';
   let reliable = true;
   for (const source of AG_LIST_NAME_SOURCES) {
+    if (source.layout && source.layout !== layout) continue;
     if (skipBackground && source.behindDialog) continue;
     candidate = source.find(context);
     if (candidate) {
@@ -244,10 +307,17 @@ function isRecoLabel(text) {
   return AG_RECO_LABELS.some(label => label.toLowerCase() === last);
 }
 
+// 컨테이너 안의 사용자 칸들 (예전 화면의 UserCell, 새 화면의 목록 줄). 새 화면에서 프로필이 아닌 줄(트윗, 다른 화면 링크)은 제외
+function findUserCells(container) {
+  if (!container || !container.querySelectorAll) return [];
+  return Array.from(container.querySelectorAll(AG_USER_CELL_SELECTOR))
+    .filter(cell => !cell.hasAttribute('data-href') || getHandleFromUserCell(cell) !== null);
+}
+
 // 가상 스크롤 목록에서 셀 앞쪽의 가장 가까운 구간 제목 (없으면 null).
 // 목록 전체가 아니라 "이 셀이 속한 구간"의 제목만 보므로, 아래쪽 추천 블록이 위쪽 멤버를 지우지 않음.
 function getPrecedingSectionHeading(cell) {
-  const inner = cell.closest('div[data-testid="cellInnerDiv"]');
+  const inner = cell.closest(AG_LIST_ROW_SELECTOR);
   if (!inner) return null;
   for (let sib = inner.previousElementSibling; sib; sib = sib.previousElementSibling) {
     const heading = sib.matches(AG_HEADING_SELECTOR) ? sib : sib.querySelector(AG_HEADING_SELECTOR);
@@ -280,17 +350,17 @@ function isExcludedUserCell(cell, dialog) {
     if (dialog && el === dialog) break;
   }
 
-  // 4. 멤버 창 안에서 "추천" 탭이 선택된 경우
+  // 4. 멤버 창 안에서 "추천" 탭이 선택된 경우, 새 화면의 관리 창에서 아직 멤버가 아닌 줄 ([추가] 버튼. 멤버는 [삭제] 버튼이 눌린 상태)
   if (dialog) {
-    const activeTab = dialog.querySelector('[role="tab"][aria-selected="true"]');
-    if (activeTab && AG_SUGGESTED_TAB_NAMES.indexOf(activeTab.textContent.trim()) !== -1) return true;
+    if (AG_SUGGESTED_TAB_NAMES.indexOf(getActiveTabText(dialog)) !== -1) return true;
+    if (cell.hasAttribute('data-href') && cell.querySelector('button[aria-pressed="false"]')) return true;
   }
 
   // 5. 셀 바로 앞 구간 제목이 "팔로우 추천" 등
   if (isRecoLabel(getPrecedingSectionHeading(cell))) return true;
 
   // 6. 가상 스크롤 셀이 아니면: 감싼 section 에서 셀 앞의 마지막 제목이 추천 영역
-  if (!cell.closest('div[data-testid="cellInnerDiv"]')) {
+  if (!cell.closest(AG_LIST_ROW_SELECTOR)) {
     const section = cell.closest('section');
     if (section && (!dialog || dialog.contains(section))) {
       const heading = getLastHeadingBefore(section, cell);
@@ -300,8 +370,13 @@ function isExcludedUserCell(cell, dialog) {
   return false;
 }
 
-// 셀 하나에서 멤버 핸들("@handle") 찾기: 프로필 링크 → 없으면 "@handle" 글자
+// 셀 하나에서 멤버 핸들("@handle") 찾기: 프로필 링크 → 없으면 "@handle" 글자.
+// 새 화면은 칸 자체의 data-href 만 봄 (소개 글에 다른 사람의 프로필 링크가 들어 있을 수 있음)
 function getHandleFromUserCell(cell) {
+  if (cell.hasAttribute('data-href')) {
+    const handle = getHandleFromProfileHref(cell.getAttribute('data-href'));
+    return handle && AG_MEMBER_LINK_IGNORE.indexOf(handle.toLowerCase()) === -1 ? '@' + handle : null;
+  }
   for (const link of cell.querySelectorAll('a[role="link"], a[href^="/"]')) {
     const handle = getHandleFromProfileHref(link.getAttribute('href'));
     if (handle && AG_MEMBER_LINK_IGNORE.indexOf(handle.toLowerCase()) === -1) return '@' + handle;
@@ -346,6 +421,7 @@ function getVisibleBounds(el) {
 // - atTop: 그려진 첫 줄이 목록의 첫 줄 (translateY 0. translateY 를 쓰지 않는 구조면 첫 줄의 위쪽이 화면에 보일 때)
 // - atEnd: 그려진 마지막 줄이 목록의 마지막 줄 (마지막 줄의 아래쪽이 목록 전체 높이에 닿았거나 화면에 보임),
 //          더 불러오는 중이 아니고(progressbar 없음), 마지막 멤버 뒤에 [다시 시도] 같은 버튼이 없음(불러오기에 실패한 상태일 수 있음)
+// 새 화면(ul > li[data-index])은 readNewMemberListWindow 가 읽음.
 // 판단할 수 없는 구조면 둘 다 false → 자동 정리를 하지 않음
 function readMemberListWindow(container, dialog) {
   const none = { atTop: false, atEnd: false };
@@ -354,14 +430,15 @@ function readMemberListWindow(container, dialog) {
   // 멤버 줄들의 부모 (멤버가 여러 목록에 흩어져 있으면 판단하지 않음)
   let wrapper = null;
   let lastMemberRow = null;
-  for (const cell of container.querySelectorAll('[data-testid="UserCell"]')) {
+  for (const cell of findUserCells(container)) {
     if (isExcludedUserCell(cell, dialog || null)) continue;
-    const row = cell.closest('div[data-testid="cellInnerDiv"]') || cell;
+    const row = cell.closest(AG_LIST_ROW_SELECTOR) || cell;
     if (!row.parentElement || (wrapper && row.parentElement !== wrapper)) return none;
     wrapper = row.parentElement;
     lastMemberRow = row;
   }
   if (!wrapper) return none;
+  if (lastMemberRow.matches('li[data-index]')) return readNewMemberListWindow(wrapper);
 
   const rows = Array.from(wrapper.children);
   const firstRow = rows[0];
@@ -384,6 +461,38 @@ function readMemberListWindow(container, dialog) {
     if (strayButton || row.matches('button, [role="button"]')) atEnd = false;
   }
   return { atTop, atEnd };
+}
+
+// 새 화면의 멤버 목록(ul)에서 그려진 구간이 맨 위/맨 끝인지. 예전 화면과 다른 점:
+// - ul 의 height 는 "불러온 줄"까지의 높이라, 마지막 줄이 거기에 닿아도 아직 안 불러온 멤버가 있을 수 있음 (한 번에 20명씩 불러옴)
+// - "불러오는 중" 표시가 목록 안이 아니라 ul 바로 뒤에 나타남. 다 불러왔으면 ul 뒤에 아무것도 없음
+// - 볼 수 없는 계정(정지 등)은 내용이 빈 줄(li)로 남음 → 맨 뒤의 빈 줄은 건너뛰고 그 앞의 줄로 판단
+// → 마지막 줄이 ul 의 높이에 닿고 + 그 줄의 아래쪽이 화면에 보이고(안 불러온 멤버가 있으면 이때 더 불러옴) + ul 뒤에 보이는 것이 없을 때만 끝
+// 끝으로 보이지만 불러온 줄이 20의 배수면 fullPages: true. X 가 목록을 새로 고치는 동안에는 아무 표시 없이 다음 20명을 늦게
+// 불러올 수 있어, 저장된 멤버를 지우기 전에 더 오래 기다림 (content.js syncRemovedMembers)
+function readNewMemberListWindow(list) {
+  const indexOf = row => Number(row.getAttribute('data-index'));
+  const rows = Array.from(list.children).filter(row => row.matches('li[data-index]')).sort((a, b) => indexOf(a) - indexOf(b));
+  const firstRow = rows[0];
+  const rowCount = indexOf(rows[rows.length - 1]) + 1;
+  while (rows.length > 1 && rows[rows.length - 1].childElementCount === 0) rows.pop();
+  const lastRow = rows[rows.length - 1];
+  const atTop = indexOf(firstRow) === 0 && getCellOffsetY(firstRow) === 0;
+
+  const bounds = getVisibleBounds(lastRow);
+  const lastRect = lastRow.getBoundingClientRect();
+  const lastY = getCellOffsetY(lastRow);
+  const totalHeight = parseFloat(list.style.height);
+  const reachedTotalHeight = lastY !== null && totalHeight > 0 && lastY + lastRect.height >= totalHeight - 2;
+  const lastRowVisible = lastRect.height > 0 && lastRect.bottom <= bounds.bottom + 1 && lastRect.bottom > bounds.top;
+  const endsWithMember = findUserCells(lastRow).length > 0;
+
+  let nothingAfter = true;
+  for (let el = list.nextElementSibling; el; el = el.nextElementSibling) {
+    if (el.getBoundingClientRect().height > 0 || el.textContent.trim() || el.matches('[role="status"], [role="progressbar"]')) nothingAfter = false;
+  }
+  const atEnd = reachedTotalHeight && lastRowVisible && endsWithMember && nothingAfter;
+  return atEnd && rowCount % AG_NEW_LIST_PAGE_SIZE === 0 ? { atTop, atEnd, fullPages: true } : { atTop, atEnd };
 }
 
 // 멤버 화면을 맨 위부터 이어서 봤는지 기록 (progress: 처음에는 빈 객체 {}, 이 함수가 fromTop · last 를 채움).
@@ -412,14 +521,7 @@ var AG_AUTO_SCAN_DEFAULTS = { settleMs: 2500, stuckMs: 15000, maxRestarts: 3 };
 // 멤버 목록을 스크롤하는 상자: 첫 멤버 줄에서 위로 올라가며 세로로 넘쳐서 스크롤되는 부모를 찾음 (멤버 창).
 // 없으면 페이지 자체(document.scrollingElement). 멤버 줄이 없으면 null
 function findMemberListScroller(container, dialog) {
-  if (!container) return null;
-  let cell = null;
-  for (const candidate of container.querySelectorAll('[data-testid="UserCell"]')) {
-    if (!isExcludedUserCell(candidate, dialog || null)) {
-      cell = candidate;
-      break;
-    }
-  }
+  const cell = findUserCells(container).find(candidate => !isExcludedUserCell(candidate, dialog || null));
   if (!cell) return null;
   const doc = cell.ownerDocument;
   const view = doc.defaultView;
@@ -490,11 +592,10 @@ function nextAutoScanStep(scan, view, now, options) {
   return canScroll ? 'scroll' : 'wait';
 }
 
-// 컨테이너 안 UserCell 들에서 멤버 핸들 목록 추출 (추천 계정 등은 제외, 중복 제거)
+// 컨테이너 안 사용자 칸들에서 멤버 핸들 목록 추출 (추천 계정 등은 제외, 중복 제거)
 function extractMembersFromContainer(container, dialog) {
-  if (!container) return [];
   const members = new Set();
-  container.querySelectorAll('[data-testid="UserCell"]').forEach((cell) => {
+  findUserCells(container).forEach((cell) => {
     if (isExcludedUserCell(cell, dialog || null)) return;
     const handle = getHandleFromUserCell(cell);
     if (handle) members.add(handle);

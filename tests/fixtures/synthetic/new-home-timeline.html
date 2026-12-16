@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<!-- 합성(synthetic) 스냅샷: 새 X 화면의 홈 타임라인 (일반 · 답글 · 인용 · 재게시 · 사진 · 광고). data-fixture-id 는 테스트용 표시이며 실제 X 에는 없음
+     새 X 화면(2026-12): data-testid 가 없고 [data-app-frame] · [data-top-chrome] · <main> 으로 되어 있음. 실제 화면에서 확인한 태그 · 속성만 본떠 만듦 (실제 X 페이지 아님) -->
+<html lang="ko" dir="ltr" data-app-version="test">
+<head>
+  <meta charset="utf-8">
+  <meta name="ag-fixture-kind" content="timeline">
+  <meta name="ag-fixture-url" content="https://x.com/home">
+  <title>홈 / X</title>
+  <style>
+    /* 실제 X 의 배치 중 배지 위치 · 겹침 · 가상 스크롤에 영향을 주는 것만 */
+    body { margin: 0; font: 15px/20px sans-serif; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    main { width: 600px; }
+    [data-top-chrome] { height: 53px; }
+    .unit { display: flow-root; padding: 8px 16px; border-bottom: 1px solid #ddd; }
+    .row, .head, .who, .names, .name, .handle { display: flex; min-width: 0; }
+    .row { gap: 8px; }
+    .gutter { width: 40px; flex-shrink: 0; }
+    .body { flex: 1; min-width: 0; }
+    .head { container-type: inline-size; justify-content: space-between; align-items: flex-start; }
+    .meta { display: flex; align-items: center; max-width: 100%; min-width: 0; }
+    .who { gap: 8px; align-items: flex-start; margin: 0 0 -20px -48px; }
+    .who img { display: block; width: 40px; height: 40px; }
+    .names, .name { gap: 4px; align-items: center; }
+    .name { flex-shrink: 0; max-width: 100%; }
+    .name a, .name > div, .handle a { display: block; min-width: 0; max-width: 100%; }
+    .name div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .quote { border: 1px solid #ddd; padding: 12px; }
+  </style>
+</head>
+<body>
+<div data-app-frame>
+  <nav aria-label="기본">
+    <a href="/home">홈</a>
+    <a href="/explore">탐색하기</a>
+    <a href="/notifications">알림</a>
+  </nav>
+  <main>
+    <section aria-labelledby="_r_4_">
+      <h2 id="_r_4_">타임라인</h2>
+      <ul id="timeline">
+      <li data-index="0">
+        <div class="unit" id="_r_1_" role="article" tabindex="0" data-navigation-stop data-href="/alice/status/3001" data-fixture-id="t-alice">
+        <a href="/alice/status/3001" tabindex="-1" aria-hidden="true"></a>
+        <article role="none"><div class="row">
+          <div class="gutter" data-post-avatar="true"><div></div></div>
+          <div class="body">
+            <div>
+              <div class="head"><div class="meta"><div class="who"><div><a href="/alice" tabindex="-1" aria-hidden="true"><div><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></a></div><div class="names" id="_r_1_-author"><span class="name"><a href="/alice"><div dir="auto">Alice Kim</div></a></span><span class="handle"><a href="/alice" tabindex="-1"><span dir="ltr">@alice</span></a></span></div></div><span><a id="_r_1_-time" href="/alice/status/3001"><time datetime="2026-12-16T01:00:00.000Z">1시간</time></a></span></div><div><button type="button" aria-label="더 보기"></button></div></div>
+              <div dir="auto"><span id="_r_1_-text"><span>Alice 의 트윗</span></span></div>
+            </div>
+            <div><div id="_r_2_-counts" role="group" aria-label="답글 1개"><button type="button"><span><span dir="ltr">1</span></span></button></div></div>
+          </div>
+        </div></article>
+        </div>
+      </li>
+      <li data-index="1">
+        <div class="unit" id="_r_3_" role="article" tabindex="0" data-navigation-stop data-href="/bob/status/3002" data-fixture-id="t-bob-reply">
+        <a href="/bob/status/3002" tabindex="-1" aria-hidden="true"></a>
+        <article role="none"><div class="row">
+          <div class="gutter" data-post-avatar="true"><div></div></div>
+          <div class="body">
+            <div>
+              <div class="head"><div class="meta"><div class="who"><div><a href="/bob" tabindex="-1" aria-hidden="true"><div><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></a></div><div class="names" id="_r_3_-author"><span class="name"><a href="/bob"><div dir="auto">Bob Lee</div></a></span><span class="handle"><a href="/bob" tabindex="-1"><span dir="ltr">@bob</span></a></span></div></div><span><a id="_r_3_-time" href="/bob/status/3002"><time datetime="2026-12-16T01:00:00.000Z">1시간</time></a></span></div><div><button type="button" aria-label="더 보기"></button></div></div>
+              <div id="_r_x_-reply">답글 대상: <a href="/alice"><span dir="ltr">@alice</span></a> <a href="/dave_dev"><span dir="ltr">@dave_dev</span></a></div><div dir="auto"><span id="_r_3_-text"><span>본문 속 언급 <a href="/alice"><span dir="ltr">@alice</span></a></span></span></div>
+            </div>
+            <div><div id="_r_4_-counts" role="group" aria-label="답글 1개"><button type="button"><span><span dir="ltr">1</span></span></button></div></div>
+          </div>
+        </div></article>
+        </div>
+      </li>
+      <li data-index="2">
+        <div class="unit" id="_r_5_" role="article" tabindex="0" data-navigation-stop data-href="/carol/status/3003" data-fixture-id="t-carol-quote">
+        <a href="/carol/status/3003" tabindex="-1" aria-hidden="true"></a>
+        <article role="none"><div class="row">
+          <div class="gutter" data-post-avatar="true"><div></div></div>
+          <div class="body">
+            <div>
+              <div class="head"><div class="meta"><div class="who"><div><a href="/carol" tabindex="-1" aria-hidden="true"><div><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></a></div><div class="names" id="_r_5_-author"><span class="name"><a href="/carol"><div dir="auto">Carol</div></a></span><span class="handle"><a href="/carol" tabindex="-1"><span dir="ltr">@carol</span></a></span></div></div><span><a id="_r_5_-time" href="/carol/status/3003"><time datetime="2026-12-16T01:00:00.000Z">1시간</time></a></span></div><div><button type="button" aria-label="더 보기"></button></div></div>
+              <div dir="auto"><span id="_r_5_-text"><span>인용합니다</span></span></div>
+            </div>
+            <div id="_r_5_-attachments"><div class="quote" id="_r_4q_" role="link" tabindex="0" data-slot="embedded-tweet-frame" data-navigation-stop data-href="/alice/status/3001" data-fixture-id="quote-card">
+              <a href="/alice/status/3001" tabindex="-1" aria-hidden="true"></a>
+              <article><div><div>
+                <div class="head"><div class="meta"><div class="names"><div><img alt="" width="20" height="20" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div><div class="names"><span class="name"><div dir="auto">Alice Kim</div></span><span class="handle"><span dir="ltr">@alice</span></span></div></div><span><span>1시간</span></span></div></div>
+                <div dir="auto"><span>인용된 Alice 의 트윗</span></div>
+              </div></div></article>
+            </div></div>
+            <div><div id="_r_6_-counts" role="group" aria-label="답글 1개"><button type="button"><span><span dir="ltr">1</span></span></button></div></div>
+          </div>
+        </div></article>
+        </div>
+      </li>
+      <li data-index="3">
+        <div class="unit" id="_r_7_" role="article" tabindex="0" data-navigation-stop data-href="/bob/status/3004" data-fixture-id="t-bob-repost">
+        <a href="/bob/status/3004" tabindex="-1" aria-hidden="true"></a>
+        <article role="none"><div id="_r_7_-social"><a href="/alice"><span dir="auto">Alice Kim 님이 재게시함</span></a></div><article role="none"><div class="row">
+          <div class="gutter" data-post-avatar="true"><div></div></div>
+          <div class="body">
+            <div>
+              <div class="head"><div class="meta"><div class="who"><div><a href="/bob" tabindex="-1" aria-hidden="true"><div><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></a></div><div class="names" id="_r_7_-author"><span class="name"><a href="/bob"><div dir="auto">Bob Lee</div></a></span><span class="handle"><a href="/bob" tabindex="-1"><span dir="ltr">@bob</span></a></span></div></div><span><a id="_r_7_-time" href="/bob/status/3004"><time datetime="2026-12-16T01:00:00.000Z">1시간</time></a></span></div><div><button type="button" aria-label="더 보기"></button></div></div>
+              <div dir="auto"><span id="_r_7_-text"><span>재게시된 Bob 의 트윗</span></span></div>
+            </div>
+            <div><div id="_r_8_-counts" role="group" aria-label="답글 1개"><button type="button"><span><span dir="ltr">1</span></span></button></div></div>
+          </div>
+        </div></article></article>
+        </div>
+      </li>
+      <li data-index="4">
+        <div class="unit" id="_r_9_" role="article" tabindex="0" data-navigation-stop data-href="/bob/status/3005" data-fixture-id="t-bob-photo">
+        <a href="/bob/status/3005" tabindex="-1" aria-hidden="true"></a>
+        <article role="none"><div class="row">
+          <div class="gutter" data-post-avatar="true"><div></div></div>
+          <div class="body">
+            <div>
+              <div class="head"><div class="meta"><div class="who"><div><a href="/bob" tabindex="-1" aria-hidden="true"><div><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></a></div><div class="names" id="_r_9_-author"><span class="name"><a href="/bob"><div dir="auto">Bob Lee</div></a><div><span role="button" aria-label="인증된 계정">✓</span><a href="/alice" aria-label="Alice"><span></span></a></div></span><span class="handle"><a href="/bob" tabindex="-1"><span dir="ltr">@bob</span></a></span></div></div><span><a id="_r_9_-time" href="/bob/status/3005"><time datetime="2026-12-16T01:00:00.000Z">1시간</time></a></span></div><div><button type="button" aria-label="더 보기"></button></div></div>
+              <div dir="auto"><span id="_r_9_-text"><span>사진</span></span></div>
+            </div>
+            <div id="_r_9_-attachments"><div data-fixture-id="photo"><a href="/bob/status/3005/photo/1"><img alt="" width="200" height="100" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></a></div></div>
+            <div><div id="_r_10_-counts" role="group" aria-label="답글 1개"><button type="button"><span><span dir="ltr">1</span></span></button></div></div>
+          </div>
+        </div></article>
+        </div>
+      </li>
+      <li data-index="5">
+        <div class="unit" id="_r_11_" role="article" tabindex="0" data-navigation-stop data-href="/dave_dev/status/3006" data-fixture-id="t-dave">
+        <a href="/dave_dev/status/3006" tabindex="-1" aria-hidden="true"></a>
+        <article role="none"><div class="row">
+          <div class="gutter" data-post-avatar="true"><div></div></div>
+          <div class="body">
+            <div>
+              <div class="head"><div class="meta"><div class="who"><div><a href="/dave_dev" tabindex="-1" aria-hidden="true"><div><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></a></div><div class="names" id="_r_11_-author"><span class="name"><a href="/dave_dev"><div dir="auto">@alice</div></a></span><span class="handle"><a href="/dave_dev" tabindex="-1"><span dir="ltr">@dave_dev</span></a></span></div></div><span><a id="_r_11_-time" href="/dave_dev/status/3006"><time datetime="2026-12-16T01:00:00.000Z">1시간</time></a></span></div><div><button type="button" aria-label="더 보기"></button></div></div>
+              <div dir="auto"><span id="_r_11_-text"><span>리스트에 없는 사람의 트윗</span></span></div>
+            </div>
+            <div><div id="_r_12_-counts" role="group" aria-label="답글 1개"><button type="button"><span><span dir="ltr">1</span></span></button></div></div>
+          </div>
+        </div></article>
+        </div>
+      </li>
+      <li data-index="6">
+        <div class="unit" id="_r_13_" role="article" tabindex="0" data-navigation-stop data-href="/brand/status/3007" data-fixture-id="t-ad">
+        <a href="/brand/status/3007" tabindex="-1" aria-hidden="true"></a>
+        <article role="none"><div class="row">
+          <div class="gutter" data-post-avatar="true"><div></div></div>
+          <div class="body">
+            <div>
+              <div class="head"><div class="meta"><div class="who"><div><a href="/brand" tabindex="-1" aria-hidden="true"><div><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div></a></div><div class="names" id="_r_13_-author"><span class="name"><a href="/brand"><div dir="auto">Brand</div></a></span><span class="handle"><a href="/brand" tabindex="-1"><span dir="ltr">@brand</span></a></span></div></div></div><div><button type="button" aria-label="더 보기"></button></div></div>
+              <div dir="auto"><span id="_r_13_-text"><span>광고</span></span></div>
+            </div>
+            <div><div id="_r_14_-counts" role="group" aria-label="답글 1개"><button type="button"><span><span dir="ltr">1</span></span></button></div></div>
+          </div>
+        </div></article>
+        </div>
+      </li>
+      </ul>
+    </section>
+  </main>
+  <aside>
+    <section>
+      <h2>팔로우 추천</h2>
+      <div role="link" tabindex="0" data-navigation-stop data-href="/sidebar_reco"><a href="/sidebar_reco"><span>Sidebar</span></a><span dir="ltr">@sidebar_reco</span><button type="button">팔로우</button></div>
+    </section>
+  </aside>
+</div>
+</body>
+</html>

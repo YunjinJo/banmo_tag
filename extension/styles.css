@@ -12,6 +12,30 @@
   max-width: 100%;
 }
 
+/* 새 X 화면(2026-12)의 이름 줄: 이름과 배지가 한 줄을 나눠 쓰는 flex 라, 자리가 모자라면 이름이 먼저 말줄임되고
+   배지는 글 폭(container)의 62% 까지만 차지해 이름이 남을 자리를 둠. 그보다 길면 배지가 줄바꿈 */
+[data-navigation-stop] .ag-badges-wrapper {
+  flex-shrink: 0;
+  max-width: min(100%, 62cqi);
+  margin-left: 2px !important; /* X 가 이미 4px 간격을 둠 */
+}
+/* 인용 카드 안에는 폭의 기준(container)이 없어 고정 폭으로 */
+[data-slot="embedded-tweet-frame"] .ag-badges-wrapper {
+  max-width: min(100%, 255px);
+}
+/* 좁은 화면(휴대폰 폭의 창)에서는 배지도 이름과 함께 줄어들게 해 이름이 완전히 사라지지 않게 함 (배지는 줄바꿈) */
+@media (max-width: 600px) {
+  [data-navigation-stop] .ag-badges-wrapper {
+    flex-shrink: 1;
+  }
+}
+/* 새 X 화면은 프로필 사진(40px)을 이름 줄 아래로 20px 내려 걸쳐 두어, 배지가 두 줄이 되어도 이름 줄이 늘지 않고 본문과 겹침.
+   그 20px 만큼 아래를 비우면 한 줄일 때는 그대로이고, 두 줄부터는 늘어난 만큼 본문이 내려감.
+   사진이 이름 앞에 없는 트윗(구독자 전용 글 미리보기 등)은 걸쳐 둔 것이 없으므로 제외 */
+[data-navigation-stop] [id$="-author"]:not(:first-child):has(.ag-badges-wrapper) {
+  margin-bottom: 20px !important;
+}
+
 /* 리스트 배지
    CSS 커스텀 속성(--ag-badge-*)과 인라인 !important(shared/badges.js applyBadgeStyle)를 함께 지원합니다.
    말줄임 폭(--ag-badge-max-w)과 모서리(--ag-badge-radius)는 팝업 [설정]의 값 (shared/badges.js applyBadgeLayout 이 묶음에 넣음) */
@@ -66,9 +90,18 @@
    흐리게 정도(--ag-dim-opacity)는 팝업 [설정]의 값 (shared/badges.js renderTweet 이 트윗에 넣음) */
 [data-ag-dim="body"] :is(
   [data-testid="Tweet-User-Avatar"], [data-testid="tweetText"], [data-testid="tweetPhoto"],
-  [data-testid="card.wrapper"], [data-testid="videoPlayer"], [data-testid="videoComponent"], [role="group"]
+  [data-testid="card.wrapper"], [data-testid="videoPlayer"], [data-testid="videoComponent"], [role="group"],
+  [data-navigation-stop] img:not(span *), [data-navigation-stop] video,
+  [data-navigation-stop] div > div[dir="auto"],
+  [data-navigation-stop] [id$="-attachments"] > :not([data-slot="embedded-tweet-frame"])
 ) {
   opacity: var(--ag-dim-opacity, 0.45) !important;
+}
+/* 흐리게 한 부분 안의 사진·영상·글은 두 번 흐려지지 않게 */
+[data-ag-dim="body"] :is(
+  [id$="-attachments"] > :not([data-slot="embedded-tweet-frame"]), [role="group"], div[dir="auto"]
+) :is(img, video, [role="group"], div[dir="auto"]) {
+  opacity: 1 !important;
 }
 
 /* 흐리게 할 부분을 찾지 못한 트윗은 예전처럼 전체를 흐리게 */

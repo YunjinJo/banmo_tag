@@ -133,12 +133,12 @@ async function runLive(firefox) {
   async function badges({ all = false, timeoutMs = 15000 } = {}) {
     const end = Date.now() + timeoutMs;
     while (Date.now() < end) {
-      const n = await page.evaluate(() => document.querySelectorAll('article[data-testid="tweet"] .ag-list-badge').length).catch(() => 0);
+      const n = await page.evaluate(() => document.querySelectorAll('[data-ag-processed] .ag-list-badge').length).catch(() => 0);
       if (n) break;
       await sleep(250);
     }
     return page.evaluate((everyTweet) => {
-      const tweets = [...document.querySelectorAll('article[data-testid="tweet"]')];
+      const tweets = [...document.querySelectorAll('article[data-testid="tweet"], [role="article"][data-navigation-stop], [data-navigation-stop]:not([data-href]) > article:not([role])')];
       const read = t => [...t.querySelectorAll('.ag-list-badge, .ag-badge-more')].map(b => b.textContent);
       return everyTweet ? tweets.map(read) : (tweets[0] ? read(tweets[0]) : null);
     }, all);

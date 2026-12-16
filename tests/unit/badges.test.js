@@ -176,6 +176,13 @@ describe('배지 부착 위치 (getBadgeAnchor)', () => {
     assert(anchor !== null, '배지 위치가 있어야 함');
     assertEqual(anchor.id, 'namebox');
   });
+
+  it('인용 트윗 이름 옆에 소속 회사 배지의 링크만 있으면, 그 링크 안이 아니라 이름 영역의 첫 요소', () => {
+    sandbox.innerHTML = '<div id="q"><span id="namebox"><div dir="auto">Alice</div><span id="icon"><a href="/brand"><img alt=""></a></span></span><span><span dir="ltr">@alice</span></span></div>';
+    const area = sandbox.querySelector('#q');
+    assertEqual(getHandleFromUserInfo(area), '@alice', '회사(@brand)가 아님');
+    assertEqual(getBadgeAnchor(area).id, 'namebox');
+  });
 });
 
 describe('타임라인 배지 묶기 (splitTimelineBadges, "+N")', () => {
@@ -232,6 +239,16 @@ describe('트윗에 배지 그리기 (getHandleFromUserInfo, addBadges, renderTw
     assertEqual(getHandleFromUserInfo(sandbox.querySelector('#span')), '@alice');
     assertEqual(getHandleFromUserInfo(sandbox.querySelector('#link')), '@bob_01');
     assertEqual(getHandleFromUserInfo(sandbox.querySelector('#none')), null);
+  });
+
+  it('getHandleFromUserInfo: 표시 이름이나 우리가 붙인 배지가 "@아무개" 여도 실제 핸들을 읽음', () => {
+    sandbox.innerHTML = `
+      <div id="linked"><a href="/mallory"><span>@alice</span></a><span class="ag-badges-wrapper"><span class="ag-list-badge">@bob</span></span><span>@mallory</span></div>
+      <div id="quoted"><div><span>@alice</span><span class="ag-badges-wrapper"><span class="ag-list-badge">@bob</span></span></div><div><span>@mallory</span></div></div>
+      <div id="noHandle"><div><span>@alice 팬</span></div></div>`;
+    assertEqual(getHandleFromUserInfo(sandbox.querySelector('#linked')), '@mallory');
+    assertEqual(getHandleFromUserInfo(sandbox.querySelector('#quoted')), '@mallory', '링크가 없는 인용 트윗은 이름 다음의 핸들');
+    assertEqual(getHandleFromUserInfo(sandbox.querySelector('#noHandle')), null);
   });
 
   it('addBadges: 리스트 이름을 배지 글자와 툴팁으로 넣고, 다시 불러도 배지가 겹쳐 쌓이지 않음', () => {
@@ -427,5 +444,102 @@ describe('타임라인 배지 표시 설정 (normalizeDisplaySettings, applyBadg
     assertEqual(wrap.style.getPropertyValue('--ag-badge-radius'), '4px');
     applyBadgeLayout(wrap, { ellipsis: false, nameWidth: 6 });
     assertEqual(wrap.style.getPropertyValue('--ag-badge-max-w'), '100%');
+  });
+});
+
+// 새 X 화면(2026-12): data-testid 가 없음. 자세한 구조는 tests/fixtures/synthetic/new-home-timeline.html
+describe('새 X 화면의 트윗에 배지 그리기 (getTweetAuthors, getNameAreaFromHandle)', () => {
+  const sandbox = document.getElementById('sandbox');
+  const settings = AG_DEFAULT_BADGE_SETTINGS;
+  const names = (handle, id) => `<div ${id ? `id="_r_1_-author"` : ''} class="names"><span class="name"><a href="/${handle}"><div dir="auto">${handle}</div></a></span>` +
+    `<span><a href="/${handle}"><span dir="ltr">@${handle}</span></a></span></div>`;
+  const reply = handle => `<div id="_r_1_-reply">답글 대상: <a href="/${handle}"><span dir="ltr">@${handle}</span></a></div>`;
+  const quote = handle => `<div data-slot="embedded-tweet-frame" role="link" data-navigation-stop data-href="/${handle}/status/2"><article><div>` +
+    `<div class="names quoted"><span class="name"><div dir="auto">${handle}</div></span><span><span dir="ltr">@${handle}</span></span></div>` +
+    `<div dir="auto"><span>인용된 본문</span></div></div></article></div>`;
+  const tweetHtml = (handle, extra) => `<div role="article" data-navigation-stop data-href="/${handle}/status/1"><article role="none"><div>` +
+    `<div><div><a href="/${handle}"><img alt=""></a></div>${names(handle, true)}</div>${extra || ''}` +
+    `<div dir="auto"><span id="_r_1_-text">본문</span></div></div></article></div>`;
+  function makeTweet(html) {
+    sandbox.innerHTML = html;
+    return sandbox.querySelector(AG_TWEET_SELECTOR);
+  }
+  const badges = root => Array.from(root.querySelectorAll('.ag-list-badge'), b => b.textContent);
+  const map = buildHandleMap({
+    '강조': { color: '#ff0000', mode: 'highlight', members: ['@alice'] },
+    '흐림': { color: '#00aa00', mode: 'dim', members: ['@bob'] }
+  });
+
+  it('AG_TWEET_SELECTOR: 타임라인의 트윗과 연 트윗만 찾고, 인용 카드 · 알림은 트윗으로 보지 않음', () => {
+    const count = (html) => { sandbox.innerHTML = html; return sandbox.querySelectorAll(AG_TWEET_SELECTOR).length; };
+    assertEqual(count(tweetHtml('alice', quote('bob'))), 1, '인용 카드는 따로 세지 않음');
+    assertEqual(count('<div data-navigation-stop tabindex="-1"><article></article></div>'), 1, '연 트윗 (자기 주소가 없음)');
+    assertEqual(count('<div role="link" data-navigation-stop data-href="/alice"><article></article></div>'), 0, '알림');
+  });
+
+  it('getTweetAuthors: 이름 영역을 "@핸들" 에서 찾고, 답글 대상의 "@핸들" 은 작성자로 보지 않음', () => {
+    const tweet = makeTweet(tweetHtml('alice', reply('bob') + quote('carol')));
+    const authors = getTweetAuthors(tweet);
+    assertDeepEqual(authors.map(a => [a.element.classList.contains('names'), a.isMain]), [[true, true], [true, false]]);
+    assertDeepEqual(authors.map(a => getHandleFromUserInfo(a.element)), ['@alice', '@carol']);
+  });
+
+  it('getTweetAuthors: 원 작성자를 못 찾고 인용된 작성자만 찾으면, 인용된 작성자를 원 작성자로 보지 않음', () => {
+    const tweet = makeTweet(`<div role="article" data-navigation-stop data-href="/x/status/1"><article role="none">${quote('alice')}</article></div>`);
+    assertDeepEqual(getTweetAuthors(tweet).map(a => a.isMain), [false]);
+    renderTweet(tweet, map, settings);
+    assertEqual(tweet.querySelectorAll('.mini-badge').length, 1);
+    assertEqual(tweet.style.borderLeftStyle, '', '인용된 사람의 강조는 트윗에 적용하지 않음');
+  });
+
+  it('getNameAreaFromHandle: 형제가 없으면(이름이 없는 구조) null', () => {
+    sandbox.innerHTML = '<div id="card"><div><span><span dir="ltr">@alice</span></span></div></div>';
+    const card = sandbox.querySelector('#card');
+    assertEqual(getNameAreaFromHandle(card.querySelector('[dir="ltr"]'), card), null);
+  });
+
+  it('renderTweet: 이름과 @핸들 사이에 배지를 붙이고, 인용된 작성자는 미니 배지. 다시 불러도 그대로', () => {
+    const tweet = makeTweet(tweetHtml('alice', quote('bob')));
+    renderTweet(tweet, map, settings);
+    assertDeepEqual(badges(tweet), ['강조', '흐림']);
+    assertEqual(tweet.querySelector('#_r_1_-author .name').lastElementChild.className, 'ag-badges-wrapper', '이름 바로 뒤');
+    assertEqual(tweet.querySelector('.quoted .name').lastElementChild.querySelectorAll('.mini-badge').length, 1);
+    assertEqual(tweet.style.borderLeftStyle, 'solid');
+    assertEqual(tweet.dataset.agProcessed, '@alice,@bob');
+    renderTweet(tweet, map, settings);
+    assertEqual(tweet.querySelectorAll('.ag-badges-wrapper').length, 2);
+    resetTweetStyle(tweet);
+    assertEqual(tweet.querySelectorAll('.ag-badges-wrapper').length, 0);
+  });
+
+  it('renderTweet: X 가 이름 줄만 새로 그려 배지가 사라졌으면, 작성자가 같아도 다시 붙임 (배지가 없는 사람 · 끈 인용 배지는 다시 그리지 않음)', () => {
+    const tweet = makeTweet(tweetHtml('alice', quote('bob') + quote('carol')));
+    const redrawName = (selector) => {
+      const block = tweet.querySelector(selector);
+      const fresh = block.cloneNode(true);
+      fresh.querySelectorAll('.ag-badges-wrapper').forEach(w => w.remove());
+      block.replaceWith(fresh);
+    };
+    renderTweet(tweet, map, settings);
+    redrawName('#_r_1_-author');
+    assertDeepEqual(badges(tweet), ['흐림'], '원 작성자의 배지가 사라짐');
+    renderTweet(tweet, map, settings);
+    assertDeepEqual(badges(tweet), ['강조', '흐림']);
+    redrawName('.quoted');
+    renderTweet(tweet, map, settings);
+    assertDeepEqual(badges(tweet), ['강조', '흐림']);
+
+    const noQuotes = { quoteBadges: false };
+    resetTweetStyle(tweet);
+    renderTweet(tweet, map, settings, noQuotes);
+    const wrapper = tweet.querySelector('.ag-badges-wrapper');
+    renderTweet(tweet, map, settings, noQuotes);
+    assertEqual(tweet.querySelector('.ag-badges-wrapper') === wrapper, true, '있어야 할 배지가 모두 있으면 그대로');
+  });
+
+  it('renderTweet: 흐리게 모드는 본문을 찾아 본문만 흐리게', () => {
+    const tweet = makeTweet(tweetHtml('bob'));
+    renderTweet(tweet, map, settings);
+    assertEqual(tweet.dataset.agDim, 'body');
   });
 });

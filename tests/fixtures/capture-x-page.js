@@ -14,8 +14,11 @@
 (function captureXPage() {
   'use strict';
 
-  var KEEP_ATTRS = ['data-testid', 'role', 'aria-label', 'aria-labelledby', 'aria-selected', 'aria-modal',
-    'id', 'dir', 'tabindex', 'href', 'datetime'];
+  var KEEP_ATTRS = ['data-testid', 'role', 'aria-label', 'aria-labelledby', 'aria-selected', 'aria-modal', 'aria-pressed',
+    'id', 'dir', 'tabindex', 'href', 'datetime',
+    // 새 화면(2026-12)
+    'data-href', 'data-index', 'data-navigation-stop', 'data-slot', 'data-app-frame', 'data-app-version', 'data-top-chrome',
+    'data-post-avatar', 'data-element-scroller'];
   var DROP_TAGS = ['script', 'style', 'link', 'noscript', 'iframe', 'video', 'audio', 'source', 'canvas', 'img', 'picture', 'svg', 'meta'];
 
   var path = location.pathname;
@@ -31,17 +34,21 @@
   });
 
   // 2. 트윗 본문 지우기
-  root.querySelectorAll('[data-testid="tweetText"]').forEach(function (el) { el.textContent = '(본문 생략)'; });
+  root.querySelectorAll('[data-testid="tweetText"], [role="article"] [id$="-text"]').forEach(function (el) { el.textContent = '(본문 생략)'; });
+
+  // 트윗 화면의 탭 제목("X의 ○○ 님: 본문")과 링크의 설명(소속 회사 배지의 이름)에도 이름 · 본문이 들어 있음
+  if (kind === 'timeline') root.querySelectorAll('head title').forEach(function (el) { el.textContent = 'X'; });
+  root.querySelectorAll('a[aria-label]').forEach(function (el) { el.setAttribute('aria-label', '텍스트'); });
 
   // 3. 속성 정리 (구조 판단에 필요한 속성만 유지, 외부 링크/쿼리 제거)
   root.querySelectorAll('*').forEach(function (el) {
     Array.prototype.slice.call(el.attributes).forEach(function (attr) {
       if (KEEP_ATTRS.indexOf(attr.name) === -1) {
         el.removeAttribute(attr.name);
-      } else if (attr.name === 'href') {
+      } else if (attr.name === 'href' || attr.name === 'data-href') {
         var v = attr.value;
-        if (!/^\/[^/]/.test(v)) el.removeAttribute('href');
-        else el.setAttribute('href', v.split('?')[0]);
+        if (!/^\/[^/]/.test(v)) el.removeAttribute(attr.name);
+        else el.setAttribute(attr.name, v.split('?')[0]);
       }
     });
   });

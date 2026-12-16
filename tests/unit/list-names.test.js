@@ -53,6 +53,15 @@ describe('리스트 이름 태그 제거 (cleanListName)', () => {
     const input = '[99+] @developer: AI 연구 모임 / X';
     assertEqual(cleanListName(input), 'AI 연구 모임');
   });
+
+  it('새 X 화면의 탭 제목("X에서 @owner/이름")에서 이름만 남김, 이 이름으로 저장된 리스트도 되돌림', () => {
+    assertEqual(cleanListName('X에서 @owner_1/주말 모임 (친구)~'), '주말 모임 (친구)~');
+    assertEqual(cleanListName('(1) X에서 @owner/AI - 연구자'), 'AI - 연구자');
+    assertEqual(cleanListName('X에서 만난 사람들'), 'X에서 만난 사람들', '실제 리스트 이름은 그대로');
+    const { newLists, modified } = sanitizeListsObject({ 'X에서 @owner/친구들': { color: '#ff0055', mode: 'dim', listId: '1', members: ['@a'] } });
+    assertEqual(modified, true);
+    assertDeepEqual(newLists, { '친구들': { color: '#ff0055', mode: 'dim', listId: '1', members: ['@a'] } });
+  });
 });
 
 describe('실제 리스트 이름 보존 (cleanListName 과잉 정제 방지)', () => {

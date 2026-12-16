@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!-- 합성(synthetic) 스냅샷: 새 X 화면의 알림 화면. 알림 하나하나도 article 이지만 트윗이 아님 (role="link" 상자 안)
+     새 X 화면(2026-12): data-testid 가 없고 [data-app-frame] · [data-top-chrome] · <main> 으로 되어 있음. 실제 화면에서 확인한 태그 · 속성만 본떠 만듦 (실제 X 페이지 아님) -->
+<html lang="ko" dir="ltr" data-app-version="test">
+<head>
+  <meta charset="utf-8">
+  <meta name="ag-fixture-kind" content="timeline">
+  <meta name="ag-fixture-url" content="https://x.com/notifications">
+  <title>알림 / X</title>
+  <style>
+    /* 실제 X 의 배치 중 배지 위치 · 겹침 · 가상 스크롤에 영향을 주는 것만 */
+    body { margin: 0; font: 15px/20px sans-serif; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    main { width: 600px; }
+    [data-top-chrome] { height: 53px; }
+    .unit { display: flow-root; padding: 8px 16px; border-bottom: 1px solid #ddd; }
+    .row, .head, .who, .names, .name, .handle { display: flex; min-width: 0; }
+    .row { gap: 8px; }
+    .gutter { width: 40px; flex-shrink: 0; }
+    .body { flex: 1; min-width: 0; }
+    .head { container-type: inline-size; justify-content: space-between; align-items: flex-start; }
+    .meta { display: flex; align-items: center; max-width: 100%; min-width: 0; }
+    .who { gap: 8px; align-items: flex-start; margin: 0 0 -20px -48px; }
+    .who img { display: block; width: 40px; height: 40px; }
+    .names, .name { gap: 4px; align-items: center; }
+    .name { flex-shrink: 0; max-width: 100%; }
+    .name a, .name > div, .handle a { display: block; min-width: 0; max-width: 100%; }
+    .name div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .quote { border: 1px solid #ddd; padding: 12px; }
+  </style>
+</head>
+<body>
+<div data-app-frame>
+  <nav aria-label="기본">
+    <a href="/home">홈</a>
+    <a href="/explore">탐색하기</a>
+    <a href="/notifications">알림</a>
+  </nav>
+  <div data-top-chrome><h2>알림</h2></div>
+  <main>
+    <section>
+      <ul>
+        <li data-index="0"><div role="link" tabindex="0" data-navigation-stop data-href="/alice"><article><div><a href="/alice"><span>Alice Kim</span></a> 님이 회원님을 팔로우합니다</div></article></div></li>
+        <li data-index="1"><div role="link" tabindex="0" data-navigation-stop data-href="/me/status/1"><article><div><a href="/alice"><span>Alice Kim</span></a> 님이 회원님을 팔로우합니다</div></article></div></li>
+        <li data-index="2"><div role="link" tabindex="0" data-navigation-stop data-href="/me/status/2"><article><div><a href="/alice"><span>Alice Kim</span></a> 님이 회원님을 팔로우합니다</div></article></div></li>
+        <li data-index="3"><div role="link" tabindex="0" data-navigation-stop data-href="/me/status/3"><article><div><a href="/alice"><span>Alice Kim</span></a> 님이 회원님을 팔로우합니다</div></article></div></li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
