@@ -779,6 +779,40 @@ test.describe('X 화면 구조 변화 감지', () => {
   });
 });
 
+// X 는 계정마다 화면을 차례로 바꾸므로, 같은 사용자가 예전 화면과 새 화면을 오갈 수 있음 (계정 전환, X 가 되돌림)
+test.describe('예전 X 화면과 새 X 화면을 오가며 사용', () => {
+  test('어느 화면에서 저장했든 같은 리스트로 이어지고(이름 · 색 · 멤버 유지), 배지도 양쪽에서 똑같이 보임', async ({ context, serviceWorker }) => {
+    const members = ['@alice', '@bob', '@dave_dev'];
+    await setStorage(serviceWorker, { lists: { '리스트 (123)': { color: '#123456', mode: 'highlight', listId: '123', members: ['@alice'] } } });
+    const expected = { 'Core Members': { color: '#123456', mode: 'highlight', listId: '123', members } };
+    const page = await context.newPage();
+    const visit = async (urlPath, fixture) => {
+      await mockXPage(context, urlPath, `synthetic/${fixture}`);
+      await page.goto(`https://x.com${urlPath}`);
+    };
+
+    // 예전 화면에서 이름과 멤버를 저장 → 새 화면 → 다시 예전 화면
+    await visit('/i/lists/123', 'list-main.html');
+    await expect.poll(async () => Object.keys(await getLists(serviceWorker))).toEqual(['Core Members']);
+    await visit('/i/lists/123/members', 'list-members.html');
+    await expect.poll(() => getLists(serviceWorker)).toEqual(expected);
+    for (const prefix of ['new-', '']) {
+      await visit('/i/lists/123', `${prefix}list-main.html`);
+      await page.waitForTimeout(1000);
+      await visit('/i/lists/123/members', `${prefix}list-members.html`);
+      await page.waitForTimeout(4000); // 뺀 멤버 자동 정리까지 끝날 시간
+      expect(await getLists(serviceWorker), prefix || '예전 화면').toEqual(expected);
+
+      await visit('/home', `${prefix}home-timeline.html`);
+      const alice = page.locator('[data-fixture-id="t-alice"]');
+      await expect(alice.locator('.ag-list-badge')).toHaveText(['Core Members']);
+      await expect(alice).toHaveCSS('border-left-width', '4px');
+      await expect(page.locator('[data-fixture-id="quote-card"] .ag-list-badge')).toHaveClass(/mini-badge/);
+    }
+    expect((await getStorage(serviceWorker, ['structureHealth'])).structureHealth).toBeUndefined();
+  });
+});
+
 // 새 X 화면(2026-12): data-testid 가 없는 구조. 페이지는 synthetic/new-*.html
 test.describe('새 X 화면 (2026-12 구조)', () => {
   const LISTS = {
