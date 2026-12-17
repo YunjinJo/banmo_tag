@@ -200,10 +200,12 @@ var AG_LIST_NAME_SOURCES = [
     // 새 화면: 리스트 첫 화면의 제목. 본문이 이 리스트의 첫 화면인지 확인하고 읽음 (화면을 옮기는 순간 이전 화면이 남아 있을 수 있음)
     layout: 'new',
     reliable: true,
-    find: ({ root, urlInfo }) => (isListPageColumn(getPageColumn(root), urlInfo)
-      // 상단 바(화면 위에 고정)에는 이전 화면의 제목이 남아 있을 수 있으므로 본문 제목부터
-      ? firstValidCleanName([...root.querySelectorAll('main h1'), ...root.querySelectorAll('[data-top-chrome] h2')])
-      : '')
+    find: ({ root, urlInfo }) => {
+      if (!isListPageColumn(getPageColumn(root), urlInfo)) return '';
+      // 상단 바(화면 위에 고정)에는 이전 화면의 제목이 남아 있을 수 있으므로, 본문 제목이 있으면(비어 있거나 "Home" 같은 화면 단어여도) 그것만 봄
+      const titles = root.querySelectorAll('main h1');
+      return firstValidCleanName(titles.length > 0 ? titles : root.querySelectorAll('[data-top-chrome] h2'));
+    }
   },
   {
     // 1. 멤버 창의 제목

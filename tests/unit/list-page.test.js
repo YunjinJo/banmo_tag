@@ -728,6 +728,11 @@ describe('새 X 화면의 리스트 읽기 (2026-12 구조)', () => {
 
     const staleTopBar = makePage('X', LIST_MAIN.replace('<h2>테크 뉴스</h2>', '<h2>게시물</h2>'));
     assertEqual(getListNameFromPage(staleTopBar, parseListUrl('/i/lists/123'), null), '테크 뉴스', '상단 바에 이전 화면의 제목이 남아 있어도 본문 제목을 씀');
+    for (const title of ['Home', '']) {
+      const unusable = makePage('X', LIST_MAIN.replace('<h2>테크 뉴스</h2>', '<h2>게시물</h2>').replace('<h1>테크 뉴스</h1>', `<h1>${title}</h1>`));
+      assertEqual(getListNameFromPage(unusable, parseListUrl('/i/lists/123'), null, null, info), '리스트 (123)', '본문 제목을 이름으로 쓸 수 없으면 상단 바의 제목도 쓰지 않음');
+      assertEqual(info.reliable, false);
+    }
 
     // 주소는 다른 리스트로 바뀌었는데 이전 리스트의 화면이 남아 있는 순간
     assertEqual(getListNameFromPage(main, parseListUrl('/i/lists/999'), null, null, info), '리스트 (999)');

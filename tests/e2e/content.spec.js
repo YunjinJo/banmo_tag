@@ -1170,20 +1170,25 @@ test.describe('새 X 화면 (2026-12 구조)', () => {
     await expect.poll(() => entryOf(serviceWorker)).toEqual([['리스트 (456)', ['@carol']]]);
   });
 
-  test('화면을 옮기는 동안 이전 화면이 스크롤되어 새로 그려진 사람들도, 새 리스트의 멤버로 저장하지 않음', async ({ context, serviceWorker }) => {
-    const page = await open(context, '/i/lists/123/subscribers', 'new-list-members.html', '#45');
-    await expect(page.locator('[data-href="/member01"]')).toBeVisible();
-    await page.waitForTimeout(1000);
-    await page.evaluate(() => {
-      history.pushState({}, '', '/i/lists/456/members');
-      window.scrollTo(0, 1400);
+  for (const [layout, urlPath, fixture, hash, firstMember] of [
+    ['새 화면', '/i/lists/123/subscribers', 'new-list-members.html', '#45', '[data-href="/member01"]'],
+    ['예전 화면', '/i/lists/123/followers', 'list-members-virtual.html', '', 'a[href="/member01"]']
+  ]) {
+    test(`화면을 옮기는 동안 이전 화면이 스크롤되어 새로 그려진 사람들도, 새 리스트의 멤버로 저장하지 않음 (${layout})`, async ({ context, serviceWorker }) => {
+      const page = await open(context, urlPath, fixture, hash);
+      await expect(page.locator(firstMember).first()).toBeVisible();
+      await page.waitForTimeout(1000);
+      await page.evaluate(() => {
+        history.pushState({}, '', '/i/lists/456/members');
+        window.scrollTo(0, 1400);
+      });
+      await expect(page.locator(firstMember)).toHaveCount(0);
+      await page.waitForTimeout(1500);
+      await page.evaluate(() => window.scrollTo(0, 1600));
+      await page.waitForTimeout(WAIT_PAST_LEFTOVER_MS);
+      expect(await getLists(serviceWorker)).toEqual({});
     });
-    await expect(page.locator('[data-href="/member01"]')).toHaveCount(0);
-    await page.waitForTimeout(1500);
-    await page.evaluate(() => window.scrollTo(0, 1600));
-    await page.waitForTimeout(WAIT_PAST_LEFTOVER_MS);
-    expect(await getLists(serviceWorker)).toEqual({});
-  });
+  }
 
   test('다른 리스트의 멤버 화면으로 옮길 때 X 가 같은 사람의 줄을 그대로 다시 써도, 잠시 뒤 새 리스트의 멤버로 저장함', async ({ context, serviceWorker }) => {
     const page = await open(context, '/i/lists/123/members', 'new-list-members.html');

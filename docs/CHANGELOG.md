@@ -24,7 +24,7 @@
 - **뉴스 화면에서 "X 화면 구조가 바뀌었을 수 있습니다" 경고가 잘못 뜰 수 있던 문제 (`shared/health.js`)**: 기사 카드는 트윗으로 세지 않습니다.
 - **표시 이름에 다른 사람의 `@핸들` 을 적어 둔 계정에 그 사람의 배지가 붙을 수 있던 문제 (`shared/badges.js`)**: 작성자는 프로필 링크와 실제 핸들이 같은지로 확인합니다. 소속 회사 배지가 있는 계정도 회사가 아니라 그 사람으로 봅니다.
 - **"추천" 탭에서 가져올 때의 안내 (`shared/i18n.js`)**: 새 화면의 탭 이름에 맞춰 "멤버"(구성원) 탭을 고르라고 안내합니다.
-- 테스트: 단위 24건, E2E 32건(예전 화면과 새 화면을 오가며 쓰는 경우 포함), 실제 Firefox 확인 2항목, 새 화면을 본뜬 합성 화면 6개(`tests/fixtures/synthetic/new-*.html`)를 추가했습니다.
+- 테스트: 단위 24건, E2E 33건(예전 화면과 새 화면을 오가며 쓰는 경우 포함), 실제 Firefox 확인 2항목, 새 화면을 본뜬 합성 화면 6개(`tests/fixtures/synthetic/new-*.html`)를 추가했습니다.
 
 ### 🧪 Tests · 개발 환경 (확장 프로그램 동작과 무관)
 - **릴리스를 요청하면 GitHub Release 게시까지 한 번에 (`CLAUDE.md`, `.claude/skills/banmo-release/SKILL.md`, `docs/DEVELOPMENT.md`)**: `/banmo-release` 가 버전 올리기 PR 을 만들고, 로컬 검사와 CI 가 모두 통과하면 그 PR 을 merge 한 뒤 배포 zip 두 개를 첨부한 GitHub Release 를 게시합니다. 검사나 CI 가 실패하거나 PR 을 merge 할 수 없으면 merge·게시하지 않고 멈춥니다. 다른 PR 은 지금처럼 사용자가 merge 하고, CI 는 여전히 Release 나 배포 파일을 만들지 않습니다.

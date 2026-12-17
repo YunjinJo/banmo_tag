@@ -74,7 +74,7 @@
   // X 는 화면을 옮길 때 주소를 먼저 바꾸고, 새 화면이 준비될 때까지(실제 X 에서 0.1~0.4초, 느리면 더) 이전 화면을 그대로 둠.
   // 그 사이에 이전 화면의 사람(다른 리스트의 멤버, 팔로워 등)을 새 주소의 리스트 멤버로 읽지 않도록,
   // 주소가 바뀌는 순간 보이던 사용자 목록을 기억해 둠 (rememberLeftover). 새 화면이 나온 것을 확인하면 null
-  // { handles: 줄(요소) → 핸들, lists: 줄들이 들어 있던 목록(요소), rows: 줄 번호(data-index) → 핸들, people: 줄들의 핸들,
+  // { handles: 줄(요소) → 핸들, lists: 줄들이 들어 있던 목록(요소), rows: 줄 번호(data-index) → 핸들,
   //   until: 이 시각까지는 이전 화면의 것이 하나라도 섞여 있으면 읽지 않음 }
   let leftover = null;
   let navigatedAt = 0;
@@ -263,9 +263,9 @@
 
     // 리스트 메인 화면은 자동 수집 대상이 아니라 아래에서 막히지만, 이름이 가장 확실히 보이는 화면이므로
     // 막기 전에 이름을 한 번 읽어 세션 캐시를 채워 두고(이후 멤버 화면에서 사용), 저장된 이름도 맞춤.
-    // 주소가 막 바뀌었어도 본문에 이 리스트의 링크가 있으면 새 화면이 나온 것이므로 바로 읽음 (곧바로 [멤버]를 누를 수 있음)
+    // 새 화면은 주소가 막 바뀌었어도 본문에 이 리스트의 링크가 있으면 바로 읽음 (곧바로 [멤버]를 누르면 멤버 화면에는 이름이 없음)
     if (urlInfo.isMain && !dialog && !isManual &&
-      (isSettling ? isListPageColumn(getPageColumn(document), urlInfo) : !isPreviousPageName(urlInfo))) {
+      (isSettling ? isNewLayout(document) && isListPageColumn(getPageColumn(document), urlInfo) : !isPreviousPageName(urlInfo))) {
       const mainInfo = {};
       const mainName = getListNameFromPage(document, urlInfo, null, listNameCache, mainInfo);
       if (mainInfo.reliable === true) followListNameOnMainPage(urlInfo.listId, mainName);
@@ -878,7 +878,6 @@
       handles: mapCellHandles(cells),
       lists: new WeakSet(cells.map(getUserListOf).filter(Boolean)),
       rows: new Map(cells.map(cell => [getRowIndexOf(cell), getHandleFromUserCell(cell)])),
-      people: new Set(cells.map(getHandleFromUserCell)),
       until: fromListScreen ? Date.now() + LEFTOVER_MAX_MS : Infinity
     };
     // 두 화면에 같은 사람이 있어 새 화면인지 알 수 없던 경우에도 결국 읽도록
@@ -888,12 +887,10 @@
   // 이전 화면의 사용자 목록이 아직 남아 있는지.
   // - 기억한 줄(같은 요소, 또는 같은 목록의 같은 번호)의 사람이 바뀌었으면 새 화면이 나온 것
   // - 기억한 목록에 새로 그려진 줄도 이전 화면의 것으로 봄 (이전 화면이 남은 동안 스크롤되면 아래쪽 사람들이 그려짐)
-  // - LEFTOVER_MAX_MS 가 지나면 그때의 줄이 전부 이전 화면의 것일 때만 이전 화면으로 봄 (연결이 느려 새 화면이 아직 안 나옴).
-  //   기억한 목록에 새로 그려진 줄은, 번호가 있으면(새 화면) 이전 화면의 것(다른 사람으로 바뀐 줄이 없음을 위에서 확인),
-  //   번호가 없으면(예전 화면) 이전 화면에 있던 사람일 때만 이전 화면의 것으로 봄
+  // - LEFTOVER_MAX_MS 가 지나면 그때의 줄이 전부 이전 화면의 것일 때만 이전 화면으로 봄 (연결이 느려 새 화면이 아직 안 나옴)
   function hasLeftoverCells(container, dialog) {
     if (!leftover) return false;
-    const { handles, lists, rows, people, until } = leftover;
+    const { handles, lists, rows, until } = leftover;
     const cells = findCandidateCells(container, dialog);
     const isOldList = cell => lists.has(getUserListOf(cell));
     const isNewPerson = (cell) => {
@@ -907,8 +904,7 @@
       return false;
     }
     if (Date.now() < until) return cells.some(cell => handles.has(cell) || isOldList(cell));
-    return cells.length > 0 && cells.every(cell => handles.has(cell) ||
-      (isOldList(cell) && (getRowIndexOf(cell) !== null || people.has(getHandleFromUserCell(cell)))));
+    return cells.length > 0 && cells.every(cell => handles.has(cell) || isOldList(cell));
   }
 
   // MutationObserver 콜백은 비동기라 "처리 중" 표시로는 자기 변경을 걸러낼 수 없으므로,
