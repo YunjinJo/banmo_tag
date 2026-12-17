@@ -9,6 +9,10 @@
 
 > 아직 릴리스하지 않은 변경 사항입니다. 새 버전을 릴리스할 때 `npm run bump -- X.Y.Z` 를 실행하면 이 항목이 그 버전의 내용이 됩니다.
 
+---
+
+## [v2.0.1] - 2026-12-17
+
 ### 🐛 Fixed (버그 수정)
 - **X 가 새로 바꾼 화면(2026-12)에서 배지와 멤버 수집이 동작하지 않던 문제 (`shared/badges.js`, `shared/list-page.js`, `shared/list-names.js`, `shared/health.js`, `content.js`, `styles.css`)**
   - **원인**: X 가 웹 화면을 새로 만들면서 이 확장 프로그램이 트윗과 멤버를 찾는 데 쓰던 표시(`data-testid`)가 모두 없어졌습니다. 그래서 배지가 붙지 않고, 멤버가 수집되지 않고, "X 화면 구조가 바뀌었을 수 있습니다" 경고가 떴습니다.
@@ -28,6 +32,7 @@
 
 ### 🧪 Tests · 개발 환경 (확장 프로그램 동작과 무관)
 - **릴리스를 요청하면 GitHub Release 게시까지 한 번에 (`CLAUDE.md`, `.claude/skills/banmo-release/SKILL.md`, `docs/DEVELOPMENT.md`)**: `/banmo-release` 가 버전 올리기 PR 을 만들고, 로컬 검사와 CI 가 모두 통과하면 그 PR 을 merge 한 뒤 배포 zip 두 개를 첨부한 GitHub Release 를 게시합니다. 검사나 CI 가 실패하거나 PR 을 merge 할 수 없으면 merge·게시하지 않고 멈춥니다. 다른 PR 은 지금처럼 사용자가 merge 하고, CI 는 여전히 Release 나 배포 파일을 만들지 않습니다.
+- **새 탭이 열리는지 보는 E2E 2건이 가끔 실패하던 문제 (`tests/e2e/popup.spec.js`)**: 탭이 열린 직후에는 주소가 비어 있을 수 있어, 주소가 나올 때까지 기다린 뒤 확인합니다.
 
 ---
 
