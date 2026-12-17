@@ -857,7 +857,7 @@ test.describe('새 탭에서 열기 · 파이어폭스 팝업 우회 · x.com �
     popup.on('filechooser', () => { fileChooserOpened = true; });
     await popup.click('#menu-btn');
     const [importTab] = await Promise.all([context.waitForEvent('page'), popup.locator('#import-btn').click({ noWaitAfter: true })]);
-    expect(new URL(importTab.url()).searchParams.get('view')).toBe('tab');
+    await importTab.waitForURL(/[?&]view=tab\b/); // 탭이 열린 직후에는 주소가 비어 있을 수 있음
     expect(fileChooserOpened).toBe(false);
   });
 
@@ -870,9 +870,8 @@ test.describe('새 탭에서 열기 · 파이어폭스 팝업 우회 · x.com �
       context.waitForEvent('page'),
       popup.locator('#sheet-color-custom').click({ noWaitAfter: true })
     ]);
-    const url = new URL(colorTab.url());
-    expect(url.searchParams.get('view')).toBe('tab');
-    expect(url.searchParams.get('list')).toBe('친구');
+    await colorTab.waitForURL(/[?&]view=tab\b/); // 탭이 열린 직후에는 주소가 비어 있을 수 있음
+    expect(new URL(colorTab.url()).searchParams.get('list')).toBe('친구');
     await expect(colorTab.locator('#list-sheet')).toBeVisible();
     await expect(colorTab.locator('#sheet-title')).toHaveText('친구');
   });
