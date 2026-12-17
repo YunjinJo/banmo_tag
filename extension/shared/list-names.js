@@ -20,15 +20,17 @@ var AG_PLACEHOLDER_LIST_NAMES = ['undefined', 'null'];
 // 구두점으로 둘러싸인 시스템 단어 (예: "- 리스트 멤버 -")
 var AG_SYSTEM_NAME_WITH_PUNCT_RE = /^[\s\-·•:—\/]*(리스트|리스트 멤버|List members|구성원 관리|멤버 관리|Manage members|Members|구성원|멤버|추천|Suggested|Who to follow|팔로우 추천)[\s\-·•:—\/]*$/i;
 
+// 새 X 화면(2026-12)의 탭 제목 "X에서 @owner/이름" 의 앞부분. v2.0.0 이 이 글자를 리스트 이름으로 저장했을 수 있음
+var AG_NEW_TAB_TITLE_PREFIX_RE = /^X에서\s+@[A-Za-z0-9_]+\/(?=\S)/;
+
 // 리스트 이름 정제 규칙 (위에서부터 차례로 적용, 결과가 더 바뀌지 않을 때까지 최대 5번 반복)
 var AG_LIST_NAME_CLEANUP_RULES = [
   // " / X", " / Twitter" 접미사
   [/\s*\/\s*(X|Twitter)$/i, ''],
   // 브라우저 탭 알림 카운트: "(3) ", "[5] ", "(99+) "
   [/^\s*[\(\[]\d+\+?[\)\]]\s*/g, ''],
-  // 새 X 화면(2026-12)의 탭 제목 "X에서 @owner/이름". 이제 탭 제목에서 읽지 않지만, v2.0.0 이 이 글자를 이름으로 저장했을 수 있어
-  // 저장된 이름(sanitizeListsObject)과 세션 캐시를 되돌림
-  [/^X에서\s+@[A-Za-z0-9_]+\/(?=\S)/, ''],
+  // 새 X 화면의 탭 제목. 이제 탭 제목에서 읽지 않지만, 저장된 이름(sanitizeListsObject)과 세션 캐시를 되돌림
+  [AG_NEW_TAB_TITLE_PREFIX_RE, ''],
   // X 의 화면 읽기용 제목 접두사: "타임라인: 리스트 멤버", "Timeline: List members"
   [/^(타임라인|Timeline)\s*:\s*/i, ''],
   // 시스템 접두사/접미사 — 구분자(- · • : |)가 있을 때만 지워 "Core Members", "우리팀 리스트 멤버"는 보존

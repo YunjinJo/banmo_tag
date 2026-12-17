@@ -797,11 +797,14 @@ test.describe('예전 X 화면과 새 X 화면을 오가며 사용', () => {
     await visit('/i/lists/123/members', 'list-members.html');
     await expect.poll(() => getLists(serviceWorker)).toEqual(expected);
     for (const prefix of ['new-', '']) {
+      // 한 명은 저장되지 않았고 한 명은 X 에서 빠진 상태로 바꿔 두어, 이 화면에서 실제로 더하고 지우는지 봄
+      const changed = { ...expected['Core Members'], members: ['@alice', '@bob', '@gone_user'] };
+      await setStorage(serviceWorker, { lists: { 'Core Members': changed } });
       await visit('/i/lists/123', `${prefix}list-main.html`);
       await page.waitForTimeout(1000);
+      expect(await getLists(serviceWorker), prefix || '예전 화면').toEqual({ 'Core Members': changed });
       await visit('/i/lists/123/members', `${prefix}list-members.html`);
-      await page.waitForTimeout(4000); // 뺀 멤버 자동 정리까지 끝날 시간
-      expect(await getLists(serviceWorker), prefix || '예전 화면').toEqual(expected);
+      await expect.poll(() => getLists(serviceWorker), { message: prefix || '예전 화면' }).toEqual(expected);
 
       await visit('/home', `${prefix}home-timeline.html`);
       const alice = page.locator('[data-fixture-id="t-alice"]');
@@ -811,6 +814,49 @@ test.describe('예전 X 화면과 새 X 화면을 오가며 사용', () => {
     }
     expect((await getStorage(serviceWorker, ['structureHealth'])).structureHealth).toBeUndefined();
   });
+
+  test('예전 화면: 리스트로 옮기는 동안 남아 있는 이전 화면의 제목을 리스트 이름으로 쓰지 않음 (첫 화면 · 멤버 창)', async ({ context, serviceWorker }) => {
+    const list = { color: '#123456', mode: 'normal', listId: '999', members: ['@alice'] };
+    await setStorage(serviceWorker, { lists: { '친구들': list } });
+    await mockXPage(context, '/i/lists/123', 'synthetic/list-main.html');
+    const page = await context.newPage();
+    await page.goto('https://x.com/i/lists/123'); // 제목 "Core Members"
+    await page.waitForTimeout(1000);
+    for (const url of ['/i/lists/999', '/i/lists/888/members']) {
+      await page.evaluate((next) => {
+        history.pushState({}, '', next);
+        document.body.appendChild(document.createElement('div'));
+      }, url);
+      await page.waitForTimeout(2500);
+    }
+    expect(await getLists(serviceWorker)).toEqual({ '친구들': list });
+    expect(await page.evaluate(() => [sessionStorage.getItem('ag_list_name_999'), sessionStorage.getItem('ag_list_name_888')])).toEqual([null, null]);
+  });
+
+  for (const [layout, prefix] of [['예전 화면', ''], ['새 화면', 'new-']]) {
+    test(`${layout}: 저장된 리스트가 없을 때 이미 떠 있던 트윗에도, 첫 리스트를 추가하면 바로 배지가 붙음`, async ({ context, serviceWorker }) => {
+      await mockXPage(context, '/home', `synthetic/${prefix}home-timeline.html`);
+      const page = await context.newPage();
+      await page.goto('https://x.com/home');
+      await page.waitForTimeout(4000); // 화면을 여는 동안의 반복 처리(3초)가 끝난 뒤
+      await setStorage(serviceWorker, { lists: { '친구': { color: '#ff0000', mode: 'normal', members: ['@alice'] } } });
+      await expect(page.locator('[data-fixture-id="t-alice"] .ag-list-badge')).toHaveText(['친구']);
+    });
+
+    test(`${layout}: 다른 탭에서 저장한 새 리스트 이름을, 이 탭이 예전에 읽어 둔 이름으로 되돌리지 않음`, async ({ context, serviceWorker }) => {
+      const list = { color: '#123456', mode: 'normal', listId: '123', members: ['@alice'] };
+      await setStorage(serviceWorker, { lists: { 'Core Members': list } });
+      await mockXPage(context, '/i/lists/123', `synthetic/${prefix}list-main.html`);
+      const page = await context.newPage();
+      await page.goto('https://x.com/i/lists/123');
+      await expect.poll(() => page.evaluate(() => sessionStorage.getItem('ag_list_name_123'))).toBe('Core Members');
+
+      await setStorage(serviceWorker, { lists: { '새 이름': list } });
+      await mockXPage(context, '/i/lists/123/members', `synthetic/${prefix}list-members.html`);
+      await page.goto(MEMBERS_URL);
+      await expect.poll(() => getLists(serviceWorker)).toEqual({ '새 이름': { ...list, members: ['@alice', '@bob', '@dave_dev'] } });
+    });
+  }
 });
 
 // 새 X 화면(2026-12): data-testid 가 없는 구조. 페이지는 synthetic/new-*.html
@@ -822,6 +868,8 @@ test.describe('새 X 화면 (2026-12 구조)', () => {
   const entryOf = async sw => Object.entries(await getLists(sw)).map(([name, l]) => [name, l.members]);
   // 불러온 줄이 20의 배수일 때 자동 정리 전에 기다리는 시간(10초)보다 길게
   const WAIT_PAST_FULL_PAGES_SETTLE_MS = 11_500;
+  // 이전 화면의 줄이 일부만 남았을 때 새 화면의 것으로 보기까지의 시간(10초)보다 길게
+  const WAIT_PAST_LEFTOVER_MS = 11_500;
 
   async function open(context, urlPath, fixture, hash = '') {
     await mockXPage(context, urlPath, `synthetic/${fixture}`);
@@ -1024,6 +1072,48 @@ test.describe('새 X 화면 (2026-12 구조)', () => {
     expect(preview.removed).toEqual(['@gone_user']);
   });
 
+  test('멤버 목록의 중간 줄이 빠져 있으면, 맨 위와 맨 끝이 보여도 저장된 멤버를 지우지 않음', async ({ context, serviceWorker }) => {
+    const members = ['@alice', '@bob', '@dave_dev'];
+    await setStorage(serviceWorker, { lists: { 'Core Members': { color: '#123456', mode: 'normal', listId: '123', members } } });
+    await mockXPage(context, '/i/lists/123/members', 'synthetic/new-list-members.html');
+    const page = await context.newPage();
+    // 목록이 그려지자마자(확장 프로그램이 읽기 전에) 가운데 줄을 없앰
+    await page.addInitScript(() => {
+      new MutationObserver(() => document.querySelector('#member-rows > li[data-index="1"]')?.remove())
+        .observe(document, { childList: true, subtree: true });
+    });
+    await page.goto(MEMBERS_URL);
+    await expect(page.locator('#member-rows > li')).toHaveCount(2);
+    await page.waitForTimeout(5000);
+    expect((await getLists(serviceWorker))['Core Members'].members).toEqual(members);
+  });
+
+  test('[끝까지 스캔]: 불러온 멤버가 딱 20명이면, 다음 쪽이 늦게 올 수 있으므로 더 기다린 뒤 끝냄', async ({ context, serviceWorker }) => {
+    const page = await open(context, '/i/lists/123/members', 'new-list-members.html', '#20');
+    await page.waitForTimeout(500);
+    const tabId = await findXTabId(serviceWorker);
+    const status = async () => (await sendToTab(serviceWorker, tabId, { action: 'autoScanStatus' })).state;
+    await sendToTab(serviceWorker, tabId, { action: 'autoScanStart' });
+    await page.waitForTimeout(9000);
+    expect(await status()).toBe('running');
+    await expect.poll(status, { timeout: 20_000, intervals: [500] }).toBe('done');
+  });
+
+  test('내 리스트의 멤버 관리 창에서 [삭제]를 눌러 뺀 멤버는 저장된 리스트에서도 빠짐', async ({ context, serviceWorker }) => {
+    const page = await open(context, '/i/lists/123/members/suggested', 'new-list-manage.html');
+    await expect.poll(() => entryOf(serviceWorker)).toEqual([['Core Members', ['@alice', '@bob', '@dave_dev']]]);
+    await page.evaluate(() => {
+      const button = document.querySelector('[data-href="/alice"] button');
+      // X 처럼 요소는 그대로 두고 속성과 글자만 바꿈 (MutationObserver 의 childList 로는 알 수 없음)
+      button.addEventListener('click', () => {
+        button.setAttribute('aria-pressed', 'false');
+        button.firstChild.nodeValue = '추가';
+      });
+    });
+    await page.click('[data-href="/alice"] button');
+    await expect.poll(() => entryOf(serviceWorker), { timeout: 10_000 }).toEqual([['Core Members', ['@bob', '@dave_dev']]]);
+  });
+
   test('내 리스트의 멤버 관리 창: 멤버 탭의 멤버만 저장하고(방금 뺀 사람 제외), 추천됨 탭에서는 저장하지 않음. 이름은 뒤의 리스트 화면에서', async ({ context, serviceWorker }) => {
     const page = await open(context, '/i/lists/123/members/suggested', 'new-list-manage.html');
     const expected = [['Core Members', ['@alice', '@bob', '@dave_dev']]];
@@ -1043,7 +1133,7 @@ test.describe('새 X 화면 (2026-12 구조)', () => {
       history.pushState({}, '', '/i/lists/456/members');
       document.body.appendChild(document.createElement('div'));
     });
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(WAIT_PAST_LEFTOVER_MS); // 연결이 느려 이전 화면이 오래 남아 있어도
     expect(await getLists(serviceWorker)).toEqual({});
 
     await page.evaluate(() => {
@@ -1051,6 +1141,34 @@ test.describe('새 X 화면 (2026-12 구조)', () => {
         '<div role="link" tabindex="0" data-navigation-stop data-href="/carol"><span dir="ltr">@carol</span></div></li></ul>';
     });
     await expect.poll(() => entryOf(serviceWorker)).toEqual([['리스트 (456)', ['@carol']]]);
+  });
+
+  test('화면을 옮기는 동안 이전 화면이 스크롤되어 새로 그려진 사람들도, 새 리스트의 멤버로 저장하지 않음', async ({ context, serviceWorker }) => {
+    const page = await open(context, '/i/lists/123/subscribers', 'new-list-members.html', '#45');
+    await expect(page.locator('[data-href="/member01"]')).toBeVisible();
+    await page.waitForTimeout(1000);
+    await page.evaluate(() => {
+      history.pushState({}, '', '/i/lists/456/members');
+      window.scrollTo(0, 1400);
+    });
+    await expect(page.locator('[data-href="/member01"]')).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => window.scrollTo(0, 1600));
+    await page.waitForTimeout(1500);
+    expect(await getLists(serviceWorker)).toEqual({});
+  });
+
+  test('다른 리스트의 멤버 화면으로 옮길 때 X 가 같은 사람의 줄을 그대로 다시 써도, 잠시 뒤 새 리스트의 멤버로 저장함', async ({ context, serviceWorker }) => {
+    const page = await open(context, '/i/lists/123/members', 'new-list-members.html');
+    await expect.poll(() => entryOf(serviceWorker)).toEqual([['리스트 (123)', ['@alice', '@bob', '@dave_dev']]]);
+    await page.evaluate(() => {
+      history.pushState({}, '', '/i/lists/456/members');
+      document.querySelector('[data-href="/bob"]').setAttribute('data-href', '/carol');
+      document.querySelector('[data-href="/dave_dev"]').closest('li').remove();
+      document.getElementById('member-rows').style.height = '216px';
+    });
+    await expect.poll(async () => (await getLists(serviceWorker))['리스트 (456)']?.members, { timeout: 15_000 }).toEqual(['@alice', '@carol']);
+    expect((await getLists(serviceWorker))['리스트 (123)'].members).toEqual(['@alice', '@bob', '@dave_dev']);
   });
 
   test('팔로워 화면(/subscribers)의 사람들은 저장하지 않음', async ({ context, serviceWorker }) => {

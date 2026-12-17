@@ -200,7 +200,8 @@ var AG_LIST_NAME_SOURCES = [
     layout: 'new',
     reliable: true,
     find: ({ root, urlInfo }) => (isListPageColumn(getPageColumn(root), urlInfo)
-      ? firstValidCleanName(root.querySelectorAll('main h1, [data-top-chrome] h2'))
+      // 상단 바(화면 위에 고정)에는 이전 화면의 제목이 남아 있을 수 있으므로 본문 제목부터
+      ? firstValidCleanName([...root.querySelectorAll('main h1'), ...root.querySelectorAll('[data-top-chrome] h2')])
       : '')
   },
   {
@@ -220,8 +221,9 @@ var AG_LIST_NAME_SOURCES = [
     )
   },
   {
-    // 3. 리스트 메인 화면에서 저장해 둔 이름 (멤버 화면 등 하위 화면에서만)
-    reliable: true,
+    // 3. 리스트 메인 화면에서 저장해 둔 이름 (멤버 화면 등 하위 화면에서만).
+    // 그 뒤에 X 에서 이름이 바뀌어 다른 탭이 새 이름을 저장했을 수 있으므로, 임시 이름은 채우지만 저장된 실제 이름은 바꾸지 않음
+    reliable: false,
     find: ({ urlInfo, cacheKey, cache }) => {
       if (!cache || !cacheKey || urlInfo.isMain) return '';
       const cached = cache.get(cacheKey);
@@ -359,8 +361,8 @@ function isExcludedUserCell(cell, dialog) {
   // 5. 셀 바로 앞 구간 제목이 "팔로우 추천" 등
   if (isRecoLabel(getPrecedingSectionHeading(cell))) return true;
 
-  // 6. 가상 스크롤 셀이 아니면: 감싼 section 에서 셀 앞의 마지막 제목이 추천 영역
-  if (!cell.closest(AG_LIST_ROW_SELECTOR)) {
+  // 6. 가상 스크롤 셀이 아니거나 새 화면이면(구간 제목이 목록 ul 밖에 있음): 감싼 section 에서 셀 앞의 마지막 제목이 추천 영역
+  if (!cell.closest(AG_LIST_ROW_SELECTOR) || cell.closest('li[data-index]')) {
     const section = cell.closest('section');
     if (section && (!dialog || dialog.contains(section))) {
       const heading = getLastHeadingBefore(section, cell);
@@ -368,6 +370,15 @@ function isExcludedUserCell(cell, dialog) {
     }
   }
   return false;
+}
+
+// 새 화면의 관리 창에서 멤버가 아니라고 표시된 사람들 ([추가] 버튼이 있는 줄). 방금 뺀 사람은 "멤버" 탭에 이 상태로 남아 있음
+function getNonMemberHandles(dialog) {
+  if (!dialog) return [];
+  return findUserCells(dialog)
+    .filter(cell => cell.hasAttribute('data-href') && cell.querySelector('button[aria-pressed="false"]'))
+    .map(getHandleFromUserCell)
+    .filter(Boolean);
 }
 
 // 셀 하나에서 멤버 핸들("@handle") 찾기: 프로필 링크 → 없으면 "@handle" 글자.
@@ -416,7 +427,7 @@ function getVisibleBounds(el) {
   return { top, bottom };
 }
 
-// 지금 화면에 그려진 멤버 목록 구간이 목록의 맨 위/맨 끝에 닿아 있는지 읽음. 반환: { atTop, atEnd }
+// 지금 화면에 그려진 멤버 목록 구간이 목록의 맨 위/맨 끝에 닿아 있는지 읽음. 반환: { atTop, atEnd } (새 화면은 fullPages · rows 도)
 // X 는 화면 근처의 줄만 그리며(가상 스크롤), 각 줄을 translateY 로 배치하고 줄들의 부모에 불러온 목록 전체 높이(min-height)를 적어 둠.
 // - atTop: 그려진 첫 줄이 목록의 첫 줄 (translateY 0. translateY 를 쓰지 않는 구조면 첫 줄의 위쪽이 화면에 보일 때)
 // - atEnd: 그려진 마지막 줄이 목록의 마지막 줄 (마지막 줄의 아래쪽이 목록 전체 높이에 닿았거나 화면에 보임),
@@ -470,11 +481,14 @@ function readMemberListWindow(container, dialog) {
 // → 마지막 줄이 ul 의 높이에 닿고 + 그 줄의 아래쪽이 화면에 보이고(안 불러온 멤버가 있으면 이때 더 불러옴) + ul 뒤에 보이는 것이 없을 때만 끝
 // 끝으로 보이지만 불러온 줄이 20의 배수면 fullPages: true. X 가 목록을 새로 고치는 동안에는 아무 표시 없이 다음 20명을 늦게
 // 불러올 수 있어, 저장된 멤버를 지우기 전에 더 오래 기다림 (content.js syncRemovedMembers)
+// rows: { read: 사람을 읽은 줄(과 빈 줄)의 data-index 들, last: 그려진 마지막 줄의 data-index } → trackMemberListProgress 가 빠진 줄을 찾는 데 씀
 function readNewMemberListWindow(list) {
   const indexOf = row => Number(row.getAttribute('data-index'));
   const rows = Array.from(list.children).filter(row => row.matches('li[data-index]')).sort((a, b) => indexOf(a) - indexOf(b));
   const firstRow = rows[0];
   const rowCount = indexOf(rows[rows.length - 1]) + 1;
+  const isRead = row => row.childElementCount === 0 || findUserCells(row).some(getHandleFromUserCell);
+  const rowInfo = { read: rows.filter(isRead).map(indexOf), last: rowCount - 1 };
   while (rows.length > 1 && rows[rows.length - 1].childElementCount === 0) rows.pop();
   const lastRow = rows[rows.length - 1];
   const atTop = indexOf(firstRow) === 0 && getCellOffsetY(firstRow) === 0;
@@ -492,19 +506,32 @@ function readNewMemberListWindow(list) {
     if (el.getBoundingClientRect().height > 0 || el.textContent.trim() || el.matches('[role="status"], [role="progressbar"]')) nothingAfter = false;
   }
   const atEnd = reachedTotalHeight && lastRowVisible && endsWithMember && nothingAfter;
-  return atEnd && rowCount % AG_NEW_LIST_PAGE_SIZE === 0 ? { atTop, atEnd, fullPages: true } : { atTop, atEnd };
+  return { atTop, atEnd, fullPages: atEnd && rowCount % AG_NEW_LIST_PAGE_SIZE === 0, rows: rowInfo };
 }
 
 // 멤버 화면을 맨 위부터 이어서 봤는지 기록 (progress: 처음에는 빈 객체 {}, 이 함수가 fromTop · last 를 채움).
 // X 는 화면 근처의 멤버만 그리므로, 방금 본 구간과 이번 구간에 겹치는 멤버가 있어야 그 사이에 건너뛴 멤버가 없다고 볼 수 있음.
 // 겹치지 않으면(빠르게 건너뜀) 맨 위부터 다시 이어서 봐야 함.
+// rows: 새 화면은 줄마다 번호(data-index)가 있으므로, 0번부터 지금 구간까지 읽지 못한 번호가 하나도 없는지도 확인 (readNewMemberListWindow)
 // 반환: 맨 위부터 지금 구간까지 빠짐없이 봤으면 true
-function trackMemberListProgress(progress, visibleMembers, atTop) {
+function trackMemberListProgress(progress, visibleMembers, atTop, rows) {
   const current = (Array.isArray(visibleMembers) ? visibleMembers : []).map(m => String(m).toLowerCase());
   const overlaps = Array.isArray(progress.last) && current.some(m => progress.last.indexOf(m) !== -1);
-  if (atTop) progress.fromTop = true;
-  else if (!overlaps) progress.fromTop = false;
+  if (atTop) {
+    // 맨 위에서 새로 시작 (예전에 읽은 줄 번호는 목록이 바뀌어 맞지 않을 수 있으므로 버림)
+    if (progress.fromTop !== true) progress.readRows = new Set();
+    progress.fromTop = true;
+  } else if (!overlaps) {
+    progress.fromTop = false;
+  }
   progress.last = current;
+  if (!rows) return progress.fromTop === true;
+
+  if (!progress.readRows) progress.readRows = new Set();
+  rows.read.forEach(index => progress.readRows.add(index));
+  for (let index = 0; index <= rows.last; index++) {
+    if (!progress.readRows.has(index)) return false;
+  }
   return progress.fromTop === true;
 }
 

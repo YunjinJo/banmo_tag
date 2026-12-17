@@ -34,6 +34,10 @@ function sanitizeListsObject(lists) {
     // 사용자가 직접 정한 이름인지 (직접 추가한 리스트, 또는 팝업에서 이름을 바꾼 리스트)
     const userNamed = !!(val && (val.manual === true || val.customName === true));
     let cleanKey = cleanListName(key);
+    // 새 X 화면의 탭 제목으로 저장된 리스트("X에서 @owner/Home")는 실제 X 리스트이므로, 남은 이름이 화면 단어여도 지우지 않고 임시 이름으로 남김
+    if (!userNamed && AG_NEW_TAB_TITLE_PREFIX_RE.test(key) && !isValidListName(cleanKey)) {
+      cleanKey = val && val.listId ? '리스트 (' + val.listId + ')' : key;
+    }
 
     if (!userNamed && (isSystemListName(key) || isSystemListName(cleanKey))) {
       modified = true; // 시스템 단어 리스트 삭제

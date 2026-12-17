@@ -36,6 +36,11 @@
   // 2. 트윗 본문 지우기
   root.querySelectorAll('[data-testid="tweetText"], [role="article"] [id$="-text"]').forEach(function (el) { el.textContent = '(본문 생략)'; });
 
+  // 새 화면의 연 트윗과 인용 카드의 본문에는 id 가 없음: "@핸들" 언급이 든 글 (이름 칸에는 "@핸들" 이 들어 있지 않음)
+  root.querySelectorAll('[data-navigation-stop] > article [dir="auto"], [data-slot="embedded-tweet-frame"] [dir="auto"]').forEach(function (el) {
+    if (el.querySelector('span[dir="ltr"]')) el.textContent = '(본문 생략)';
+  });
+
   // 트윗 화면의 탭 제목("X의 ○○ 님: 본문")과 링크의 설명(소속 회사 배지의 이름)에도 이름 · 본문이 들어 있음
   if (kind === 'timeline') root.querySelectorAll('head title').forEach(function (el) { el.textContent = 'X'; });
   root.querySelectorAll('a[aria-label]').forEach(function (el) { el.setAttribute('aria-label', '텍스트'); });

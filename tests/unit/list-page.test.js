@@ -218,15 +218,15 @@ describe('화면에서 리스트 이름 읽기 (getMemberListDialog, firstValidC
     assertDeepEqual(cache.store, {});
   });
 
-  it('info.reliable: 본문 제목·캐시에서 읽은 실제 이름만 true (임시 이름·상단 바 글자는 false)', () => {
+  it('info.reliable: 본문 제목에서 읽은 실제 이름만 true (그 뒤에 이름이 바뀌었을 수 있는 캐시 · 임시 이름 · 상단 바 글자는 false)', () => {
     const fromHeading = {};
     getListNameFromPage(makePage('X', '<main><h2>테크 뉴스</h2></main>'), mainUrl, null, null, fromHeading);
     assertEqual(fromHeading.reliable, true);
 
     const modal = makePage('내 홈 타임라인', '<main><h2>내 홈 타임라인</h2></main><div role="dialog"><h2>리스트 멤버</h2></div>');
     const fromCache = {};
-    getListNameFromPage(modal, membersUrl, getMemberListDialog(modal), makeCache({ ag_list_name_123: '테크 뉴스' }), fromCache);
-    assertEqual(fromCache.reliable, true);
+    assertEqual(getListNameFromPage(modal, membersUrl, getMemberListDialog(modal), makeCache({ ag_list_name_123: '테크 뉴스' }), fromCache), '테크 뉴스');
+    assertEqual(fromCache.reliable, false);
 
     const fallback = {};
     assertEqual(getListNameFromPage(modal, membersUrl, getMemberListDialog(modal), makeCache(), fallback), '리스트 (123)');
@@ -417,6 +417,18 @@ describe('멤버 목록을 맨 위부터 이어서 봤는지 (trackMemberListPro
     assertEqual(trackMemberListProgress(progress, ['@y', '@z'], false), false, '한 번 끊기면 이어 봐도 false');
     assertEqual(trackMemberListProgress(progress, ['@a', '@b'], true), true);
     assertEqual(trackMemberListProgress(progress, ['@b', '@c'], false), true);
+  });
+
+  it('새 화면: 읽지 못한 줄 번호가 있으면 false, 그 줄을 읽으면 true. 맨 위에서 다시 시작하면 예전 번호는 버림', () => {
+    const progress = {};
+    const rows = (read, last) => ({ read, last });
+    assertEqual(trackMemberListProgress(progress, ['@a', '@b'], true, rows([0, 1], 1)), true);
+    assertEqual(trackMemberListProgress(progress, ['@a', '@e'], true, rows([0, 4], 4)), false, '맨 윗줄이 남은 채 2~3번을 건너뜀');
+    assertEqual(trackMemberListProgress(progress, ['@c', '@d', '@e'], false, rows([2, 3, 4], 4)), true, '건너뛴 줄을 읽음');
+    assertEqual(trackMemberListProgress(progress, ['@e'], false, rows([4], 5)), false, '그려졌지만 사람을 읽지 못한 줄');
+
+    trackMemberListProgress(progress, ['@x'], false, rows([9], 9));
+    assertEqual(trackMemberListProgress(progress, ['@a', '@c'], true, rows([0, 2], 2)), false, '예전에 읽은 1번은 세지 않음');
   });
 });
 
@@ -675,11 +687,19 @@ describe('새 X 화면의 리스트 읽기 (2026-12 구조)', () => {
     assertDeepEqual(findUserCells(null), []);
   });
 
+  it('본문 안의 "팔로우 추천" 구간(제목이 목록 밖에 있음)은 제외', () => {
+    sandbox.innerHTML = `<main id="m"><section><h2>타임라인</h2>${userList([userRow('alice', 0)])}</section>
+      <section><h2>팔로우 추천</h2>${userList([userRow('reco', 0)])}</section></main>`;
+    assertDeepEqual(extractMembersFromContainer(sandbox.querySelector('#m'), null), ['@alice']);
+  });
+
   it('관리 창: 제목이 "내 리스트에 추가하기" 여도 멤버 창으로 보고, [추가] 버튼이 있는 줄(추천 · 방금 뺀 사람)은 멤버가 아님', () => {
     sandbox.innerHTML = manageDialog([userRow('alice', 0, remove), userRow('just_removed', 1, add), userRow('bob', 2, remove)]);
     const dialog = getMemberListDialog(sandbox);
     assertEqual(dialog && dialog.id, 'dlg');
     assertDeepEqual(extractMembersFromContainer(dialog, dialog), ['@alice', '@bob']);
+    assertDeepEqual(getNonMemberHandles(dialog), ['@just_removed']);
+    assertDeepEqual(getNonMemberHandles(null), []);
     assertEqual(getScrapeBlockReason(parseListUrl('/i/lists/123/members/suggested'), dialog, dialog, false), null);
 
     sandbox.innerHTML = manageDialog([userRow('reco', 0, add)], 'suggested');
@@ -699,6 +719,9 @@ describe('새 X 화면의 리스트 읽기 (2026-12 구조)', () => {
     assertEqual(isNewLayout(main), true);
     assertEqual(getListNameFromPage(main, parseListUrl('/i/lists/123'), null, null, info), '테크 뉴스');
     assertEqual(info.reliable, true);
+
+    const staleTopBar = makePage('X', LIST_MAIN.replace('<h2>테크 뉴스</h2>', '<h2>게시물</h2>'));
+    assertEqual(getListNameFromPage(staleTopBar, parseListUrl('/i/lists/123'), null), '테크 뉴스', '상단 바에 이전 화면의 제목이 남아 있어도 본문 제목을 씀');
 
     // 주소는 다른 리스트로 바뀌었는데 이전 리스트의 화면이 남아 있는 순간
     assertEqual(getListNameFromPage(main, parseListUrl('/i/lists/999'), null, null, info), '리스트 (999)');
@@ -724,7 +747,8 @@ describe('새 X 화면의 리스트 읽기 (2026-12 구조)', () => {
     const host = document.createElement('div');
     host.style.cssText = 'position: fixed; top: 0; left: 0; width: 300px; height: 200px; overflow-y: auto; background: #fff;';
     document.body.appendChild(host);
-    const read = (html) => { host.innerHTML = `<main>${html}</main>`; return readMemberListWindow(host.querySelector('main'), null); };
+    const readAll = (html) => { host.innerHTML = `<main>${html}</main>`; return readMemberListWindow(host.querySelector('main'), null); };
+    const read = (html) => { const { atTop, atEnd } = readAll(html); return { atTop, atEnd }; };
     const rows = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => userRow('user' + (from + i), from + i));
     try {
       assertDeepEqual(read(userList(rows(0, 1))), { atTop: true, atEnd: true }, '짧은 목록은 맨 위이면서 끝');
@@ -743,7 +767,12 @@ describe('새 X 화면의 리스트 읽기 (2026-12 구조)', () => {
 
       // 불러온 줄이 20의 배수면 다음 쪽이 늦게 올 수도 있음
       const tail = userList(rows(16, 19), 20 * ROW).replace('position: relative;', `position: relative; margin-top: ${-16 * ROW}px;`);
-      assertDeepEqual(read(tail), { atTop: false, atEnd: true, fullPages: true });
+      assertDeepEqual(readAll(tail), { atTop: false, atEnd: true, fullPages: true, rows: { read: [16, 17, 18, 19], last: 19 } });
+      assertEqual(readAll(userList(rows(0, 1))).fullPages, false);
+
+      // 줄 번호: 빈 줄은 읽은 것으로, 사람을 읽지 못한 줄과 빠진 줄은 읽지 못한 것으로
+      const unreadable = index => `<li data-index="${index}" style="position: absolute; height: ${ROW}px; transform: translateY(${index * ROW}px);"><div>불러오는 중</div></li>`;
+      assertDeepEqual(readAll(userList([rows(0, 0)[0], empty(1), unreadable(2), rows(4, 4)[0]], 5 * ROW)).rows, { read: [0, 1, 4], last: 4 });
     } finally {
       host.remove();
     }

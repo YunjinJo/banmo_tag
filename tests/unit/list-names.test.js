@@ -62,6 +62,16 @@ describe('리스트 이름 태그 제거 (cleanListName)', () => {
     assertEqual(modified, true);
     assertDeepEqual(newLists, { '친구들': { color: '#ff0055', mode: 'dim', listId: '1', members: ['@a'] } });
   });
+
+  it('"X에서 @owner/Home" 처럼 남은 이름이 화면 단어여도 리스트를 지우지 않음 (임시 이름으로 남기고, ID 가 없으면 그대로)', () => {
+    const list = { color: '#ff0055', mode: 'dim', members: ['@a', '@b'] };
+    ['Home', '추천', '멤버', 'undefined'].forEach((name) => {
+      const { newLists } = sanitizeListsObject({ ['X에서 @owner/' + name]: { ...list, listId: '77' } });
+      assertDeepEqual(newLists, { '리스트 (77)': { ...list, listId: '77' } }, name);
+    });
+    assertDeepEqual(sanitizeListsObject({ 'X에서 @owner/Home': list }), { newLists: { 'X에서 @owner/Home': list }, modified: false });
+    assertDeepEqual(sanitizeListsObject({ 'X에서 @owner/Home': { ...list, customName: true } }).newLists, { Home: { ...list, customName: true } });
+  });
 });
 
 describe('실제 리스트 이름 보존 (cleanListName 과잉 정제 방지)', () => {
