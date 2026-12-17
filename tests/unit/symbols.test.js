@@ -22,17 +22,18 @@ describe('공통 코드(shared/*.js) 심볼 무결성 검증', () => {
         hasCustomPriority
       ],
       'list-page.js': [
-        parseListUrl, getActiveTabText, getScrapeBlockReason, getSyncTabError, getMemberListDialog, isListPageBehindDialog,
-        firstValidCleanName, isRecommendationTitle, getListNameFromPage, isRecoLabel, getPrecedingSectionHeading,
-        getLastHeadingBefore, isExcludedUserCell, getHandleFromUserCell, getCellOffsetY, getVisibleBounds,
-        readMemberListWindow, trackMemberListProgress, findMemberListScroller, getAutoScanStep, nextAutoScanStep,
+        parseListUrl, isNewLayout, getPageColumn, getTabName, getActiveTabText, getScrapeBlockReason, getSyncTabError,
+        getMemberListDialog, isNewMemberDialog, isListPageColumn, isListPageBehindDialog,
+        firstValidCleanName, isRecommendationTitle, getListNameFromPage, isRecoLabel, findUserCells, getPrecedingSectionHeading,
+        getLastHeadingBefore, isExcludedUserCell, getNonMemberHandles, getHandleFromUserCell, getCellOffsetY, getVisibleBounds,
+        readMemberListWindow, readNewMemberListWindow, trackMemberListProgress, findMemberListScroller, getAutoScanStep, nextAutoScanStep,
         extractMembersFromContainer, buildScrapeSignature
       ],
       'badges.js': [
         buildHandleMap, diffHandleMaps, isTweetAffected, applyBadgeStyle, normalizeListStyle,
         getEffectiveBadgeSettings, normalizeBadgeSettings, normalizeDisplaySettings, parseDisplayNumber, applyBadgeLayout, setListStyle,
         clearAllListStyles, countListsWithStyle,
-        getBadgeAnchor, splitTimelineBadges, getHandleFromUserInfo, addBadges, resetTweetStyle, renderTweet,
+        getTweetAuthors, getNameAreaFromHandle, getBadgeAnchor, splitTimelineBadges, getHandleFromUserInfo, addBadges, resetTweetStyle, renderTweet,
         isOwnInjectedNode
       ],
       'backup.js': [
@@ -51,12 +52,12 @@ describe('공통 코드(shared/*.js) 심볼 무결성 검증', () => {
 
     const constants = [
       AG_DEFAULT_BADGE_SETTINGS, AG_DEFAULT_LIST_COLOR, AG_VALID_MODES, AG_HANDLE_RE, AG_HEX_COLOR_RE,
-      AG_PROFILE_HREF_RE, AG_SYSTEM_LIST_NAMES, AG_PLACEHOLDER_LIST_NAMES, AG_SYSTEM_NAME_WITH_PUNCT_RE, AG_LIST_NAME_CLEANUP_RULES,
+      AG_PROFILE_HREF_RE, AG_SYSTEM_LIST_NAMES, AG_PLACEHOLDER_LIST_NAMES, AG_SYSTEM_NAME_WITH_PUNCT_RE, AG_NEW_TAB_TITLE_PREFIX_RE, AG_LIST_NAME_CLEANUP_RULES,
       AG_MEMBER_TAB_NAMES, AG_SUGGESTED_TAB_NAMES, AG_NON_USER_LIST_PATHS, AG_MEMBER_LINK_IGNORE, AG_RECO_LABELS,
-      AG_X_URL_RE, AG_HEADING_SELECTOR, AG_LIST_NAME_SOURCES, AG_AUTO_SCAN_DEFAULTS, AG_FONT_FAMILIES, AG_FONT_LABELS, AG_LIST_STYLE_KEYS,
-      AG_TWEET_SELECTOR, AG_USER_NAME_SELECTOR, AG_DEFAULT_DISPLAY_SETTINGS, AG_DISPLAY_NUMBER_RANGES,
+      AG_USER_CELL_SELECTOR, AG_LIST_ROW_SELECTOR, AG_NEW_LAYOUT_SELECTOR, AG_X_URL_RE, AG_HEADING_SELECTOR, AG_LIST_NAME_SOURCES, AG_AUTO_SCAN_DEFAULTS, AG_FONT_FAMILIES, AG_FONT_LABELS, AG_LIST_STYLE_KEYS,
+      AG_TWEET_SELECTOR, AG_USER_NAME_SELECTOR, AG_HANDLE_TEXT_SELECTOR, AG_QUOTE_SELECTOR, AG_DEFAULT_DISPLAY_SETTINGS, AG_DISPLAY_NUMBER_RANGES,
       AG_BADGE_RADII, AG_DIM_OPACITY, AG_DIM_TARGET_SELECTOR, AG_BACKUP_APP,
-      AG_HEALTH_AREA_LABELS, AG_NAV_PATHS, AG_THEMES, AG_LIST_SORTS, AG_MODE_LABELS, AG_SWATCH_COLORS,
+      AG_HEALTH_AREA_LABELS, AG_NAV_PATHS, AG_NOTIFICATION_SELECTOR, AG_THEMES, AG_LIST_SORTS, AG_MODE_LABELS, AG_SWATCH_COLORS,
       AG_LANGUAGES, AG_DEFAULT_LANGUAGE, AG_LANGUAGE_NAMES, AG_I18N_ATTRIBUTES, AG_MESSAGES
     ];
     constants.forEach((value, i) => assert(value !== undefined && value !== null, `${i + 1}번째 상수`));

@@ -41,7 +41,10 @@ const ROUTES = {
   '/home': 'home-timeline.html',
   '/i/lists/123': 'list-main.html',
   '/i/lists/123/members': 'list-members.html',
-  '/i/lists/999/members': 'members-changed.html'
+  '/i/lists/999/members': 'members-changed.html',
+  // 새 X 화면 (2026-12, data-testid 없음)
+  '/alice/status/3001': 'new-status.html',
+  '/i/lists/456/members': 'new-list-members.html'
 };
 
 const results = [];
@@ -307,6 +310,28 @@ async function poll(fn, timeoutMs = 10000, interval = 300) {
       return entry && entry.members.indexOf('@gone_user') === -1 ? entry.members : null;
     }));
     record('X 리스트에서 뺀 멤버 자동 정리', Array.isArray(pruned) && pruned.join(',') === '@alice,@bob,@dave_dev', JSON.stringify(pruned));
+
+    // 4-2. 새 X 화면 (2026-12, data-testid 없음): 배지와 멤버 수집
+    const newStatus = await browser.newPage();
+    watch(newStatus, 'x.com/new-status');
+    await newStatus.goto(`${X}/alice/status/3001`);
+    const newBadge = await poll(() => newStatus.evaluate(() => {
+      const text = id => [...document.querySelectorAll(`[data-fixture-id="${id}"] .ag-list-badge`)].map(b => b.textContent).join(',');
+      return text('t-focal') && text('t-reply') ? { focal: text('t-focal'), reply: text('t-reply') } : null;
+    }));
+    record('새 X 화면: 연 트윗과 답글에 배지', !!newBadge && newBadge.focal.includes('친구') && newBadge.reply.includes('동료'), JSON.stringify(newBadge));
+    await newStatus.close();
+
+    const newMembers = await browser.newPage();
+    watch(newMembers, 'x.com/new-members');
+    await newMembers.goto(`${X}/i/lists/456/members`);
+    const newSaved = await poll(() => popup.evaluate(async () => {
+      const { lists } = await chrome.storage.local.get(['lists']);
+      const entry = Object.values(lists || {}).find(v => v.listId === '456');
+      return entry ? entry.members : null;
+    }));
+    record('새 X 화면: 멤버 자동 수집', Array.isArray(newSaved) && newSaved.length === 3, JSON.stringify(newSaved));
+    await newMembers.close();
 
     // 5. 새 탭 화면에서 [가져오기] (열 때 보던 X 탭 대상)
     const tabs = await popup.evaluate(() => chrome.tabs.query({}).then(ts => ts.map(t => ({ id: t.id, url: t.url }))));

@@ -45,8 +45,10 @@ test.describe('실제 X 화면 스냅샷', () => {
         expect(cached, '리스트 메인 화면에서 이름을 읽어야 함').toBeTruthy();
       } else {
         expect(health.timeline && health.timeline.ok, `구조 경고: ${health.timeline && health.timeline.message}`).not.toBe(false);
-        const tweets = await page.locator('article[data-testid="tweet"] [data-testid="User-Name"]').count();
-        expect(tweets, '트윗 작성자 영역(User-Name)을 찾아야 함').toBeGreaterThan(0);
+        // 예전 화면은 User-Name, 새 화면(2026-12)은 트윗 안의 "@핸들" (shared/badges.js getTweetAuthors). 연 트윗에는 "-author" 가 없음
+        const tweets = await page.locator('article[data-testid="tweet"] [data-testid="User-Name"], [role="article"][data-navigation-stop] [id$="-author"] span[dir="ltr"], [data-navigation-stop]:not([data-href]) > article:not([role]) span[dir="ltr"]').count();
+        // 알림 화면에는 트윗이 없을 수 있음
+        if (!urlPath.startsWith('/notifications')) expect(tweets, '트윗 작성자 영역을 찾아야 함').toBeGreaterThan(0);
       }
     });
   }

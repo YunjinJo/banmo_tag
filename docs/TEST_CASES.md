@@ -76,7 +76,7 @@ npm run test:report -- --firefox --write    # 결과를 docs/TEST_RESULTS.md 맨
 
 이 밖에 `npm run lint`(ESLint, 문제 0건)와 `npm run lint:firefox`(파이어폭스용으로 만든 `dist/firefox/` 를 web-ext lint, 오류·경고 0건)를 실행합니다.
 
-### 단위 테스트 (`tests/unit/`, 50개 묶음 · 219건)
+### 단위 테스트 (`tests/unit/`, 53개 묶음 · 243건)
 
 `tests/test-runner.html` 이 `extension/shared/*.js` 를 그대로 불러와 검사합니다 (테스트 파일은 `shared/` 의 파일마다 하나씩). E2E 의 `unit-runner.spec.js` 와 `scripts/build.ps1` 이 실행합니다.
 
@@ -88,7 +88,7 @@ npm run test:report -- --firefox --write    # 결과를 docs/TEST_RESULTS.md 맨
 | U-04 | `i18n.test.js` | 화면 언어 사전 (AG_MESSAGES) | 5 |
 | U-05 | `i18n.test.js` | 번역 (normalizeLanguage, formatMessage, translate) | 4 |
 | U-06 | `i18n.test.js` | 팝업 화면에 문구 채우기 (setRichText, setTranslatedText, applyTranslations) | 3 |
-| U-07 | `list-names.test.js` | 리스트 이름 태그 제거 (cleanListName) | 10 |
+| U-07 | `list-names.test.js` | 리스트 이름 태그 제거 (cleanListName) | 12 |
 | U-08 | `list-names.test.js` | 실제 리스트 이름 보존 (cleanListName 과잉 정제 방지) | 5 |
 | U-09 | `list-names.test.js` | 시스템 단어 리스트 이름 차단 (isValidListName) | 5 |
 | U-10 | `list-names.test.js` | X 가 불러오는 중에 보여 주는 빈 값 (isPlaceholderListName) | 2 |
@@ -113,31 +113,34 @@ npm run test:report -- --firefox --write    # 결과를 docs/TEST_RESULTS.md 맨
 | U-29 | `list-page.test.js` | 추천 계정 필터 범위 축소 (isExcludedUserCell) | 4 |
 | U-30 | `list-page.test.js` | 순수 멤버 유저 추출 (extractMembersFromContainer) | 2 |
 | U-31 | `list-page.test.js` | 수집 결과 서명 (buildScrapeSignature) | 1 |
-| U-32 | `list-page.test.js` | 멤버 목록을 맨 위부터 이어서 봤는지 (trackMemberListProgress) | 3 |
+| U-32 | `list-page.test.js` | 멤버 목록을 맨 위부터 이어서 봤는지 (trackMemberListProgress) | 4 |
 | U-33 | `list-page.test.js` | 그려진 멤버 구간이 목록의 맨 위/맨 끝인지 (readMemberListWindow, getCellOffsetY, getVisibleBounds) | 9 |
 | U-34 | `list-page.test.js` | [끝까지 스캔] 자동 스크롤 (findMemberListScroller · getAutoScanStep · nextAutoScanStep) | 8 |
-| U-35 | `badges.test.js` | 타임라인 뱃지 매핑 (buildHandleMap) | 3 |
-| U-36 | `badges.test.js` | 리스트 변경 시 바뀐 핸들만 다시 그리기 (diffHandleMaps & isTweetAffected) | 3 |
-| U-37 | `badges.test.js` | 배지 커스텀 스타일(!important) 적용 및 자체 노드 필터링 (applyBadgeStyle) | 2 |
-| U-38 | `badges.test.js` | 리스트별 배지 글자 스타일 (normalizeListStyle, getEffectiveBadgeSettings, setListStyle) | 7 |
-| U-39 | `badges.test.js` | 배지 부착 위치 (getBadgeAnchor) | 2 |
-| U-40 | `badges.test.js` | 타임라인 배지 묶기 (splitTimelineBadges, "+N") | 4 |
-| U-41 | `badges.test.js` | 트윗에 배지 그리기 (getHandleFromUserInfo, addBadges, renderTweet, resetTweetStyle) | 11 |
-| U-42 | `badges.test.js` | 타임라인 배지 표시 설정 (normalizeDisplaySettings, applyBadgeLayout) | 4 |
-| U-43 | `backup.test.js` | 백업에 배지 설정 포함 (buildBackup & parseBackup) | 3 |
-| U-44 | `backup.test.js` | 가져온 백업 정리 (normalizeImportedLists) | 1 |
-| U-45 | `backup.test.js` | 백업 병합 시 listId 기준 매칭 (mergeImportedLists) | 4 |
-| U-46 | `backup.test.js` | 백업의 직접 추가한 멤버 표시 (manualMembers) | 2 |
-| U-47 | `backup.test.js` | 백업에 배지 순서 · 표시 설정 포함 | 3 |
-| U-48 | `health.test.js` | X 화면 구조 변화 감지 (diagnoseStructure & getStructureWarnings) | 5 |
-| U-49 | `ui.test.js` | 팝업 화면 설정 · 리스트 정렬 · 멤버 요약 · 빠른 선택 색 | 7 |
-| U-50 | `symbols.test.js` | 공통 코드(shared/*.js) 심볼 무결성 검증 | 1 |
+| U-35 | `list-page.test.js` | 새 X 화면의 리스트 읽기 (2026-12 구조) | 7 |
+| U-36 | `badges.test.js` | 타임라인 뱃지 매핑 (buildHandleMap) | 3 |
+| U-37 | `badges.test.js` | 리스트 변경 시 바뀐 핸들만 다시 그리기 (diffHandleMaps & isTweetAffected) | 3 |
+| U-38 | `badges.test.js` | 배지 커스텀 스타일(!important) 적용 및 자체 노드 필터링 (applyBadgeStyle) | 2 |
+| U-39 | `badges.test.js` | 리스트별 배지 글자 스타일 (normalizeListStyle, getEffectiveBadgeSettings, setListStyle) | 7 |
+| U-40 | `badges.test.js` | 배지 부착 위치 (getBadgeAnchor) | 3 |
+| U-41 | `badges.test.js` | 타임라인 배지 묶기 (splitTimelineBadges, "+N") | 4 |
+| U-42 | `badges.test.js` | 트윗에 배지 그리기 (getHandleFromUserInfo, addBadges, renderTweet, resetTweetStyle) | 12 |
+| U-43 | `badges.test.js` | 타임라인 배지 표시 설정 (normalizeDisplaySettings, applyBadgeLayout) | 4 |
+| U-44 | `badges.test.js` | 새 X 화면의 트윗에 배지 그리기 (getTweetAuthors, getNameAreaFromHandle) | 7 |
+| U-45 | `backup.test.js` | 백업에 배지 설정 포함 (buildBackup & parseBackup) | 3 |
+| U-46 | `backup.test.js` | 가져온 백업 정리 (normalizeImportedLists) | 1 |
+| U-47 | `backup.test.js` | 백업 병합 시 listId 기준 매칭 (mergeImportedLists) | 4 |
+| U-48 | `backup.test.js` | 백업의 직접 추가한 멤버 표시 (manualMembers) | 2 |
+| U-49 | `backup.test.js` | 백업에 배지 순서 · 표시 설정 포함 | 3 |
+| U-50 | `health.test.js` | X 화면 구조 변화 감지 (diagnoseStructure & getStructureWarnings) | 6 |
+| U-51 | `health.test.js` | 새 X 화면의 구조 진단 (2026-12 구조) | 4 |
+| U-52 | `ui.test.js` | 팝업 화면 설정 · 리스트 정렬 · 멤버 요약 · 빠른 선택 색 | 7 |
+| U-53 | `symbols.test.js` | 공통 코드(shared/*.js) 심볼 무결성 검증 | 1 |
 
-### E2E 테스트 (`tests/e2e/`, Playwright · 실제 확장 프로그램, 92건)
+### E2E 테스트 (`tests/e2e/`, Playwright · 실제 확장 프로그램, 125건)
 
 x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니다. 실제 X 서버나 로그인은 쓰지 않습니다.
 
-#### X 화면 (content script · background) (`content.spec.js`, 36건)
+#### X 화면 (content script · background) (`content.spec.js`, 69건)
 
 | 번호 | 묶음 | 확인 내용 |
 |:-:|---|---|
@@ -177,6 +180,39 @@ x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니
 | C-34 | X 화면 구조 변화 감지 | 멤버 화면에 UserCell 이 없으면 경고를 기록하고, 정상 화면을 다시 보면 해제 |
 | C-35 | X 화면 구조 변화 감지 | 타임라인에 data-testid="tweet" 이 없으면 경고 기록 |
 | C-36 | X 화면 구조 변화 감지 | 정상 타임라인에서는 아무것도 기록하지 않음 |
+| C-37 | 예전 X 화면과 새 X 화면을 오가며 사용 | 어느 화면에서 저장했든 같은 리스트로 이어지고(이름 · 색 · 멤버 유지), 배지도 양쪽에서 똑같이 보임 |
+| C-38 | 예전 X 화면과 새 X 화면을 오가며 사용 | 예전 화면: 리스트로 옮기는 동안 남아 있는 이전 화면의 제목을 리스트 이름으로 쓰지 않음 (첫 화면 · 멤버 창) |
+| C-39 | 예전 X 화면과 새 X 화면을 오가며 사용 | 예전 화면: 저장된 리스트가 없을 때 이미 떠 있던 트윗에도, 첫 리스트를 추가하면 바로 배지가 붙음 |
+| C-40 | 예전 X 화면과 새 X 화면을 오가며 사용 | 예전 화면: 다른 탭에서 저장한 새 리스트 이름을, 이 탭이 예전에 읽어 둔 이름으로 되돌리지 않음 |
+| C-41 | 예전 X 화면과 새 X 화면을 오가며 사용 | 새 화면: 저장된 리스트가 없을 때 이미 떠 있던 트윗에도, 첫 리스트를 추가하면 바로 배지가 붙음 |
+| C-42 | 예전 X 화면과 새 X 화면을 오가며 사용 | 새 화면: 다른 탭에서 저장한 새 리스트 이름을, 이 탭이 예전에 읽어 둔 이름으로 되돌리지 않음 |
+| C-43 | 새 X 화면 (2026-12 구조) | 타임라인: 일반 · 답글 · 인용 · 재게시 트윗의 작성자에게만 배지 (답글 대상 · 본문 속 언급 · 재게시한 사람 · "@alice" 라는 표시 이름은 아님) |
+| C-44 | 새 X 화면 (2026-12 구조) | 트윗 하나를 연 화면: 그 트윗과 답글 모두 배지 |
+| C-45 | 새 X 화면 (2026-12 구조) | 배지가 여러 줄이 되어도 본문과 겹치지 않고, 이름이 남을 자리를 둠. 한 줄이면 본문 위치는 그대로 |
+| C-46 | 새 X 화면 (2026-12 구조) | 좁은 화면에서 배지가 많아도 이름이 사라지지 않음 (인용 카드 포함) |
+| C-47 | 새 X 화면 (2026-12 구조) | X 가 이름 줄만 새로 그려 배지가 사라져도 다시 붙임 |
+| C-48 | 새 X 화면 (2026-12 구조) | 흐리게 모드: 본문 · 프로필 사진 · 사진 · 버튼 · 인용 본문만 한 번씩 흐리게, 이름 · 배지 · @핸들은 또렷하게 |
+| C-49 | 새 X 화면 (2026-12 구조) | 리스트 첫 화면: 실제 이름을 기억하고, 임시 이름("리스트 (ID)")으로 저장된 리스트의 이름을 바꿈 |
+| C-50 | 새 X 화면 (2026-12 구조) | 예전 버전이 "X에서 @owner/이름" 으로 바꿔 저장한 리스트: 배지는 원래 이름으로 보이고, 팝업을 열면 저장된 이름도 되돌림 |
+| C-51 | 새 X 화면 (2026-12 구조) | 화면을 옮기는 순간 이전 리스트의 첫 화면이 남아 있어도, 그 이름을 다른 리스트의 이름으로 쓰지 않음 |
+| C-52 | 새 X 화면 (2026-12 구조) | 멤버 화면: 보이는 멤버만 저장(소개 글의 링크 · 사이드바 제외)하고, 이름은 리스트 첫 화면에서 읽은 것을 씀 |
+| C-53 | 새 X 화면 (2026-12 구조) | 멤버 화면: 목록 전체가 보이면 뺀 멤버를 지움 |
+| C-54 | 새 X 화면 (2026-12 구조) | 멤버 화면: 불러온 줄의 끝까지 내려도 더 불러오는 중이면 아무도 지우지 않음 (20명씩 불러오는데 아직 30명 중 20명) |
+| C-55 | 새 X 화면 (2026-12 구조) | [끝까지 스캔]: 20명씩 더 불러오는 멤버 화면을 끝까지 읽고 뺀 멤버만 알려 줌 |
+| C-56 | 새 X 화면 (2026-12 구조) | 멤버 목록의 중간 줄이 빠져 있으면, 맨 위와 맨 끝이 보여도 저장된 멤버를 지우지 않음 |
+| C-57 | 새 X 화면 (2026-12 구조) | 멤버 목록의 중간 줄이 자리만 차지하고 비어 있으면, 맨 위와 맨 끝이 보여도 저장된 멤버를 지우지 않음 |
+| C-58 | 새 X 화면 (2026-12 구조) | [끝까지 스캔]: 불러온 멤버가 딱 20명이면, 다음 쪽이 늦게 올 수 있으므로 더 기다린 뒤 끝냄 |
+| C-59 | 새 X 화면 (2026-12 구조) | 내 리스트의 멤버 관리 창에서 [삭제]를 눌러 뺀 멤버는 저장된 리스트에서도 빠짐 |
+| C-60 | 새 X 화면 (2026-12 구조) | 내 리스트의 멤버 관리 창에서 [삭제]한 사람의 줄이 곧바로 사라져도, 저장된 리스트에서 빠짐 |
+| C-61 | 새 X 화면 (2026-12 구조) | 내 리스트의 멤버 관리 창: 멤버 탭의 멤버만 저장하고(방금 뺀 사람 제외), 추천됨 탭에서는 저장하지 않음. 이름은 뒤의 리스트 화면에서 |
+| C-62 | 새 X 화면 (2026-12 구조) | 화면을 옮길 때 주소가 먼저 바뀌고 이전 화면의 사람들이 잠시 남아 있어도, 새 리스트의 멤버로 저장하지 않음 |
+| C-63 | 새 X 화면 (2026-12 구조) | 화면을 옮기는 동안 이전 화면이 스크롤되어 새로 그려진 사람들도, 새 리스트의 멤버로 저장하지 않음 (새 화면) |
+| C-64 | 새 X 화면 (2026-12 구조) | 화면을 옮기는 동안 이전 화면이 스크롤되어 새로 그려진 사람들도, 새 리스트의 멤버로 저장하지 않음 (예전 화면) |
+| C-65 | 새 X 화면 (2026-12 구조) | 다른 리스트의 멤버 화면으로 옮길 때 X 가 같은 사람의 줄을 그대로 다시 써도, 잠시 뒤 새 리스트의 멤버로 저장함 |
+| C-66 | 새 X 화면 (2026-12 구조) | 리스트 첫 화면이 나오자마자(1초 안에) 멤버 화면으로 옮겨도, 임시 이름이 아니라 실제 이름으로 저장함 |
+| C-67 | 새 X 화면 (2026-12 구조) | 멤버 화면을 쉬지 않고 끝까지 스크롤해도, 지나간 멤버까지 모두 저장함 |
+| C-68 | 새 X 화면 (2026-12 구조) | 팔로워 화면(/subscribers)의 사람들은 저장하지 않음 |
+| C-69 | 새 X 화면 (2026-12 구조) | 홈 · 알림 · 멤버 화면에서 "X 화면 구조가 바뀌었다"는 경고를 기록하지 않음 |
 
 #### 팝업 (`popup.spec.js`, 55건)
 
@@ -248,7 +284,7 @@ x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니
 
 `tests/fixtures/real/` 의 스냅샷마다 1건씩 실행합니다. 스냅샷이 없으면 건너뜁니다.
 
-### 실제 Firefox 확인 (`npm run test:firefox`, 26항목)
+### 실제 Firefox 확인 (`npm run test:firefox`, 28항목)
 
 실제 Firefox 에 확장 프로그램을 임시 설치하고, x.com 요청을 로컬 테스트 서버(합성 페이지)로 보내 확인합니다.
 
@@ -271,15 +307,17 @@ x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니
 | F-15 | 타임라인: "+N" 툴팁도 영어로 (새로고침 없이) |
 | F-16 | 멤버 자동 수집 → background 저장 |
 | F-17 | X 리스트에서 뺀 멤버 자동 정리 |
-| F-18 | 확장 프로그램이 x.com 탭 주소를 볼 수 있음 |
-| F-19 | 새 탭 화면 [가져오기] → X 탭 content script 응답 |
-| F-20 | 교체 동기화 미리보기 메시지 |
-| F-21 | 새 탭 화면에서 백업 가져오기(병합) |
-| F-22 | X 화면 구조 변화 감지·기록 |
-| F-23 | 팝업에 구조 변화 경고가 바로 표시됨 |
-| F-24 | 팝업 [백업 파일 가져오기] → 파일 선택 창 대신 새 탭 화면이 열림 |
-| F-25 | 새 탭을 연 뒤 팝업은 닫힘 |
-| F-26 | 페이지 스크립트 오류 없음 |
+| F-18 | 새 X 화면: 연 트윗과 답글에 배지 |
+| F-19 | 새 X 화면: 멤버 자동 수집 |
+| F-20 | 확장 프로그램이 x.com 탭 주소를 볼 수 있음 |
+| F-21 | 새 탭 화면 [가져오기] → X 탭 content script 응답 |
+| F-22 | 교체 동기화 미리보기 메시지 |
+| F-23 | 새 탭 화면에서 백업 가져오기(병합) |
+| F-24 | X 화면 구조 변화 감지·기록 |
+| F-25 | 팝업에 구조 변화 경고가 바로 표시됨 |
+| F-26 | 팝업 [백업 파일 가져오기] → 파일 선택 창 대신 새 탭 화면이 열림 |
+| F-27 | 새 탭을 연 뒤 팝업은 닫힘 |
+| F-28 | 페이지 스크립트 오류 없음 |
 
 <!-- AUTO-CATALOG:END -->
 
@@ -308,11 +346,11 @@ x.com 요청은 `tests/fixtures/synthetic/` 의 합성 페이지로 응답합니
 - **절차**: 리스트 멤버 창(`role="dialog"`)을 연 상태에서 팝업의 [현재 탭에서 가져오기]를 누르고, 리스트 줄을 눌러 [멤버 N명 보기]로 멤버를 본다.
 - **기대 결과**: 창 안의 멤버만 저장되고, 창 뒤 타임라인이나 오른쪽 사이드바의 추천 계정은 하나도 없다.
 
-### [M-03] "구성원" 탭에서만 자동 수집
+### [M-03] "멤버"(구성원) 탭에서만 자동 수집
 - **절차**:
-  1. 리스트 멤버 관리 창의 "구성원" 탭에서 스크롤한다.
+  1. 리스트 멤버 관리 창의 "멤버"(예전 X 화면은 "구성원") 탭에서 스크롤한다.
   2. "추천(Suggested)" 탭으로 바꿔 스크롤한 뒤 [현재 탭에서 가져오기]를 누른다.
-- **기대 결과**: "구성원" 탭에서는 멤버가 저장된다. "추천" 탭에서는 저장되지 않고, `"추천" 탭에서는 수집하지 않습니다.` 안내가 뜬다.
+- **기대 결과**: "멤버"(구성원) 탭에서는 멤버가 저장된다. "추천" 탭에서는 저장되지 않고, `"추천" 탭에서는 수집하지 않습니다.` 안내가 뜬다.
 
 ### [M-04] 리스트 메인 → 멤버 화면 이동 시 실제 이름 사용 · 임시 이름 고치기
 - **절차**:

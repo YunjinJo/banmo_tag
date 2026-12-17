@@ -170,16 +170,17 @@ check('popup.html 테마 스크립트 (<head>)', () => {
 
 // 4-2. 흐리게 모드 선택자: shared/badges.js(AG_DIM_TARGET_SELECTOR) 와 styles.css([data-ag-dim="body"]) 가 같은 목록인지
 check('흐리게 모드 선택자 일치 (shared/badges.js ↔ styles.css)', () => {
-  const pick = s => [...s.matchAll(/\[(data-testid|role)="([^"]+)"\]/g)].map(m => `${m[1]}=${m[2]}`).sort();
+  // 각 목록을 선택자 하나씩으로 나눔 (선택자 안에는 쉼표를 쓰지 않음). JS 는 따옴표로 묶은 글자, CSS 는 쉼표로 구분
+  const normalize = list => list.map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean).sort().join('\n');
   const js = (read('extension/shared/badges.js').match(/var AG_DIM_TARGET_SELECTOR = \[([\s\S]*?)\]\.join/) || [])[1];
   const css = (read('extension/styles.css').match(/\[data-ag-dim="body"\] :is\(([\s\S]*?)\)\s*\{/) || [])[1];
   if (!js || !css) {
     errors.push('AG_DIM_TARGET_SELECTOR 또는 styles.css 의 [data-ag-dim="body"] 규칙을 찾을 수 없습니다.');
     return;
   }
-  const a = pick(js).join(', ');
-  const b = pick(css).join(', ');
-  if (a !== b) errors.push(`선택자 목록이 다릅니다.\nshared/badges.js: ${a}\nstyles.css      : ${b}`);
+  const a = normalize([...js.matchAll(/'([^']*)'/g)].map(m => m[1]));
+  const b = normalize(css.split(','));
+  if (a !== b) errors.push(`선택자 목록이 다릅니다.\n[shared/badges.js]\n${a}\n[styles.css]\n${b}`);
 });
 
 // 5. background.js importScripts 대상 존재

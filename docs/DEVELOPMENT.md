@@ -95,7 +95,29 @@ dist/              빌드 결과 zip, 파이어폭스용 폴더 dist/firefox/ (g
 | 뺀 멤버 자동 정리(목록을 맨 위부터 끝까지 봤는지) | `shared/list-page.js` 의 `readMemberListWindow`·`trackMemberListProgress`, `content.js` 의 `syncRemovedMembers`. 목록 끝에서는 줄이 추가되지 않으므로 `onMemberListScroll`(스크롤)과 줄이 사라지는 변화로도 다시 확인 |
 | 팝업 화면 | `popup/` 의 해당 화면 파일, `popup/popup.css`, `popup.html` |
 | 화면 문구 (한국어 · English) | `shared/i18n.js` 의 사전 (아래 "화면 문구와 언어") |
-| X 가 화면 구조를 바꿈 | `shared/list-page.js`·`shared/badges.js` 의 선택자, `shared/health.js`, `tests/fixtures/` |
+| X 가 화면 구조를 바꿈 | `shared/list-page.js`·`shared/badges.js` 의 선택자, `styles.css`, `shared/health.js`, `tests/fixtures/` (아래 "X 화면 구조 두 가지") |
+
+### X 화면 구조 두 가지 (예전 · 2026-12 새 화면)
+
+X 는 2026-12 에 웹 화면을 새로 만들어 계정마다 차례로 바꾸고 있습니다. 새 화면에는 `data-testid` 가 하나도 없습니다. 두 화면을 **같은 코드로** 지원하므로 선택자를 고칠 때는 두 쪽을 모두 확인합니다.
+
+| 찾는 것 | 예전 화면 | 새 화면 | 코드 |
+|---|---|---|---|
+| 새 화면인지 | — | `html[data-app-version]`, `[data-app-frame]`, `[data-top-chrome]` | `isNewLayout` |
+| 트윗 | `article[data-testid="tweet"]` | `[role="article"][data-navigation-stop]`(주소 `data-href`), 연 트윗은 `data-href` 없는 `[data-navigation-stop] > article` | `AG_TWEET_SELECTOR` |
+| 작성자 | `[data-testid="User-Name"]` | 트윗(인용 카드)에서 첫 `span[dir="ltr"]` `@핸들`. 그 뒤의 `@핸들`은 "○○ 님에게 보내는 답글" | `getTweetAuthors` |
+| 인용 카드 | `div[role="link"]` 안의 `User-Name` | `[data-slot="embedded-tweet-frame"]` (이름에 링크가 없음) | `AG_QUOTE_SELECTOR` |
+| 알림 | `article[data-testid="notification"]` | `[role="link"][data-navigation-stop] > article` | `AG_NOTIFICATION_SELECTOR` |
+| 리스트 화면의 본문 | `[data-testid="primaryColumn"]` | `main` | `getPageColumn` |
+| 멤버 한 줄 | `[data-testid="UserCell"]` | `li[data-index] > [data-navigation-stop][data-href="/핸들"]` | `findUserCells` |
+| 멤버 화면 | 리스트 화면 위의 창(넓은 창) | 보통 화면(`/members`), 내 리스트의 관리 창(`/members/suggested`) | `parseListUrl`, `getMemberListDialog` |
+| 목록을 더 불러오는 중 | 목록 안의 사용자가 없는 줄 | `ul` 바로 뒤의 `[role="status"]` | `readMemberListWindow` |
+
+- X 는 화면을 옮길 때 **주소를 먼저 바꾸고** 이전 화면을 잠시(실제 X 에서 0.1~0.4초) 남겨 둡니다. 그래서 주소만 보고 읽으면 다른 화면의 사람을 멤버로 저장할 수 있습니다. `content.js` 는 주소가 바뀐 뒤 1초(`NAVIGATION_SETTLE_MS`) 동안 멤버를 읽지 않고(리스트 이름은 본문에 그 리스트의 링크가 보이면 바로 읽음), `rememberLeftover` 가 그때 보이던 목록을 기억해 두어 새 화면이 나온 것을 확인할 때까지 읽지 않습니다.
+- 멤버는 20명씩 불러오고, 목록(`ul`)의 높이는 불러온 줄까지의 높이입니다. 맨 끝이어도 불러온 줄이 20의 배수면 다음 쪽이 늦게 올 수 있으므로, 뺀 멤버를 자동으로 지우기 전에 더 오래(10초) 기다립니다. [끝까지 스캔]도 같습니다. 줄 번호(`data-index`)가 0번부터 빠짐없이 이어질 때만 끝까지 본 것으로 칩니다(`trackMemberListProgress`).
+- 새 화면의 리스트 멤버 화면에는 리스트 이름이 없습니다. 이름은 리스트 첫 화면(`main h1`)에서 읽어 둔 것을 씁니다.
+- 새 화면은 배포할 때마다 클래스 이름이 바뀔 수 있으므로 클래스로 찾지 않습니다. `id` 끝부분(`-author`, `-text`, `-attachments`)은 배지 줄바꿈 · 흐리게 **모양**에만 쓰고, 작성자나 멤버를 찾는 데는 쓰지 않습니다.
+- 합성 화면은 `tests/fixtures/synthetic/new-*.html`, 테스트는 `content.spec.js` 의 "새 X 화면 (2026-12 구조)" 입니다.
 
 ### 화면 문구와 언어
 
