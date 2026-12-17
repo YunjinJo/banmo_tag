@@ -770,9 +770,13 @@ describe('새 X 화면의 리스트 읽기 (2026-12 구조)', () => {
       assertDeepEqual(readAll(tail), { atTop: false, atEnd: true, fullPages: true, rows: { read: [16, 17, 18, 19], last: 19 } });
       assertEqual(readAll(userList(rows(0, 1))).fullPages, false);
 
-      // 줄 번호: 빈 줄은 읽은 것으로, 사람을 읽지 못한 줄과 빠진 줄은 읽지 못한 것으로
+      // 줄 번호: 높이 없는 빈 줄은 읽은 것으로, 자리를 차지하는 빈 줄 · 사람을 읽지 못한 줄 · 빠진 줄은 읽지 못한 것으로
+      const emptyAt = (index, y) => empty(index).replace(/translateY\([^)]*\)/, `translateY(${y}px)`);
       const unreadable = index => `<li data-index="${index}" style="position: absolute; height: ${ROW}px; transform: translateY(${index * ROW}px);"><div>불러오는 중</div></li>`;
-      assertDeepEqual(readAll(userList([rows(0, 0)[0], empty(1), unreadable(2), rows(4, 4)[0]], 5 * ROW)).rows, { read: [0, 1, 4], last: 4 });
+      assertDeepEqual(readAll(userList([rows(0, 0)[0], emptyAt(1, 2 * ROW), unreadable(2), rows(4, 4)[0]], 5 * ROW)).rows, { read: [0, 1, 4], last: 4 });
+      assertDeepEqual(readAll(userList([rows(0, 0)[0], empty(1), rows(2, 2)[0]], 3 * ROW)).rows, { read: [0, 2], last: 2 });
+      assertDeepEqual(readAll(userList([rows(0, 0)[0], empty(1)], ROW)).rows, { read: [0, 1], last: 1 }, '맨 뒤의 높이 없는 빈 줄');
+      assertDeepEqual(readAll(userList([rows(0, 0)[0], empty(1)], 2 * ROW)).rows, { read: [0], last: 1 }, '맨 뒤의 자리를 차지하는 빈 줄');
     } finally {
       host.remove();
     }

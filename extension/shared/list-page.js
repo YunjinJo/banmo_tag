@@ -477,17 +477,21 @@ function readMemberListWindow(container, dialog) {
 // 새 화면의 멤버 목록(ul)에서 그려진 구간이 맨 위/맨 끝인지. 예전 화면과 다른 점:
 // - ul 의 height 는 "불러온 줄"까지의 높이라, 마지막 줄이 거기에 닿아도 아직 안 불러온 멤버가 있을 수 있음 (한 번에 20명씩 불러옴)
 // - "불러오는 중" 표시가 목록 안이 아니라 ul 바로 뒤에 나타남. 다 불러왔으면 ul 뒤에 아무것도 없음
-// - 볼 수 없는 계정(정지 등)은 내용이 빈 줄(li)로 남음 → 맨 뒤의 빈 줄은 건너뛰고 그 앞의 줄로 판단
+// - 볼 수 없는 계정(정지 등)은 내용도 높이도 없는 빈 줄(li)로 남음 → 맨 뒤의 빈 줄은 건너뛰고 그 앞의 줄로 판단.
+//   빈 줄이 자리를 차지하고 있으면(다음 줄이 그만큼 아래에 있음) 아직 그려지지 않은 멤버일 수 있으므로 읽지 못한 줄로 봄
 // → 마지막 줄이 ul 의 높이에 닿고 + 그 줄의 아래쪽이 화면에 보이고(안 불러온 멤버가 있으면 이때 더 불러옴) + ul 뒤에 보이는 것이 없을 때만 끝
 // 끝으로 보이지만 불러온 줄이 20의 배수면 fullPages: true. X 가 목록을 새로 고치는 동안에는 아무 표시 없이 다음 20명을 늦게
 // 불러올 수 있어, 저장된 멤버를 지우기 전에 더 오래 기다림 (content.js syncRemovedMembers)
-// rows: { read: 사람을 읽은 줄(과 빈 줄)의 data-index 들, last: 그려진 마지막 줄의 data-index } → trackMemberListProgress 가 빠진 줄을 찾는 데 씀
+// rows: { read: 사람을 읽은 줄(과 높이 없는 빈 줄)의 data-index 들, last: 그려진 마지막 줄의 data-index } → trackMemberListProgress 가 빠진 줄을 찾는 데 씀
 function readNewMemberListWindow(list) {
   const indexOf = row => Number(row.getAttribute('data-index'));
   const rows = Array.from(list.children).filter(row => row.matches('li[data-index]')).sort((a, b) => indexOf(a) - indexOf(b));
   const firstRow = rows[0];
   const rowCount = indexOf(rows[rows.length - 1]) + 1;
-  const isRead = row => row.childElementCount === 0 || findUserCells(row).some(getHandleFromUserCell);
+  const totalHeight = parseFloat(list.style.height);
+  const isCollapsed = (row, i) => row.childElementCount === 0 && getCellOffsetY(row) !== null &&
+    Math.abs((i + 1 < rows.length ? getCellOffsetY(rows[i + 1]) : totalHeight) - getCellOffsetY(row)) < 2;
+  const isRead = (row, i) => isCollapsed(row, i) || findUserCells(row).some(getHandleFromUserCell);
   const rowInfo = { read: rows.filter(isRead).map(indexOf), last: rowCount - 1 };
   while (rows.length > 1 && rows[rows.length - 1].childElementCount === 0) rows.pop();
   const lastRow = rows[rows.length - 1];
@@ -496,7 +500,6 @@ function readNewMemberListWindow(list) {
   const bounds = getVisibleBounds(lastRow);
   const lastRect = lastRow.getBoundingClientRect();
   const lastY = getCellOffsetY(lastRow);
-  const totalHeight = parseFloat(list.style.height);
   const reachedTotalHeight = lastY !== null && totalHeight > 0 && lastY + lastRect.height >= totalHeight - 2;
   const lastRowVisible = lastRect.height > 0 && lastRect.bottom <= bounds.bottom + 1 && lastRect.bottom > bounds.top;
   const endsWithMember = findUserCells(lastRow).length > 0;

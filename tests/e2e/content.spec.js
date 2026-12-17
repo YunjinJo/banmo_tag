@@ -1072,18 +1072,20 @@ test.describe('새 X 화면 (2026-12 구조)', () => {
     expect(preview.removed).toEqual(['@gone_user']);
   });
 
-  test('멤버 목록의 중간 줄이 빠져 있으면, 맨 위와 맨 끝이 보여도 저장된 멤버를 지우지 않음', async ({ context, serviceWorker }) => {
+  for (const [label, damage] of [['빠져 있으면', 'remove'], ['자리만 차지하고 비어 있으면', 'replaceChildren']]) test(`멤버 목록의 중간 줄이 ${label}, 맨 위와 맨 끝이 보여도 저장된 멤버를 지우지 않음`, async ({ context, serviceWorker }) => {
     const members = ['@alice', '@bob', '@dave_dev'];
     await setStorage(serviceWorker, { lists: { 'Core Members': { color: '#123456', mode: 'normal', listId: '123', members } } });
     await mockXPage(context, '/i/lists/123/members', 'synthetic/new-list-members.html');
     const page = await context.newPage();
-    // 목록이 그려지자마자(확장 프로그램이 읽기 전에) 가운데 줄을 없앰
-    await page.addInitScript(() => {
-      new MutationObserver(() => document.querySelector('#member-rows > li[data-index="1"]')?.remove())
-        .observe(document, { childList: true, subtree: true });
-    });
+    // 목록이 그려지자마자(확장 프로그램이 읽기 전에) 가운데 줄을 없애거나 비움
+    await page.addInitScript((method) => {
+      new MutationObserver(() => {
+        const row = document.querySelector('#member-rows > li[data-index="1"]');
+        if (row?.childElementCount) row[method]();
+      }).observe(document, { childList: true, subtree: true });
+    }, damage);
     await page.goto(MEMBERS_URL);
-    await expect(page.locator('#member-rows > li')).toHaveCount(2);
+    await expect(page.locator('#member-rows [data-href]')).toHaveCount(2);
     await page.waitForTimeout(5000);
     expect((await getLists(serviceWorker))['Core Members'].members).toEqual(members);
   });
@@ -1104,11 +1106,11 @@ test.describe('새 X 화면 (2026-12 구조)', () => {
     await expect.poll(() => entryOf(serviceWorker)).toEqual([['Core Members', ['@alice', '@bob', '@dave_dev']]]);
     await page.evaluate(() => {
       const button = document.querySelector('[data-href="/alice"] button');
-      // X 처럼 요소는 그대로 두고 속성과 글자만 바꿈 (MutationObserver 의 childList 로는 알 수 없음)
-      button.addEventListener('click', () => {
+      // X 처럼 요소는 그대로 두고 속성과 글자만 바꿈. 연결이 느리면 누르고 한참 뒤에 바뀔 수 있음
+      button.addEventListener('click', () => setTimeout(() => {
         button.setAttribute('aria-pressed', 'false');
         button.firstChild.nodeValue = '추가';
-      });
+      }, 4000));
     });
     await page.click('[data-href="/alice"] button');
     await expect.poll(() => entryOf(serviceWorker), { timeout: 10_000 }).toEqual([['Core Members', ['@bob', '@dave_dev']]]);
@@ -1132,6 +1134,11 @@ test.describe('새 X 화면 (2026-12 구조)', () => {
     await page.evaluate(() => {
       history.pushState({}, '', '/i/lists/456/members');
       document.body.appendChild(document.createElement('div'));
+      // 그 사이 X 가 이전 화면의 줄 하나를 새 요소로 다시 그림
+      setTimeout(() => {
+        const row = document.querySelector('#member-rows > li');
+        row.replaceWith(row.cloneNode(true));
+      }, 600);
     });
     await page.waitForTimeout(WAIT_PAST_LEFTOVER_MS); // 연결이 느려 이전 화면이 오래 남아 있어도
     expect(await getLists(serviceWorker)).toEqual({});
@@ -1154,7 +1161,7 @@ test.describe('새 X 화면 (2026-12 구조)', () => {
     await expect(page.locator('[data-href="/member01"]')).toHaveCount(0);
     await page.waitForTimeout(1500);
     await page.evaluate(() => window.scrollTo(0, 1600));
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(WAIT_PAST_LEFTOVER_MS);
     expect(await getLists(serviceWorker)).toEqual({});
   });
 
@@ -1169,6 +1176,34 @@ test.describe('새 X 화면 (2026-12 구조)', () => {
     });
     await expect.poll(async () => (await getLists(serviceWorker))['리스트 (456)']?.members, { timeout: 15_000 }).toEqual(['@alice', '@carol']);
     expect((await getLists(serviceWorker))['리스트 (123)'].members).toEqual(['@alice', '@bob', '@dave_dev']);
+  });
+
+  test('리스트 첫 화면이 나오자마자(1초 안에) 멤버 화면으로 옮겨도, 임시 이름이 아니라 실제 이름으로 저장함', async ({ context, serviceWorker }) => {
+    const page = await open(context, '/home', 'new-home-timeline.html');
+    await page.waitForTimeout(1000);
+    const show = (url, fixture, wait) => page.evaluate(async ([next, html, ms]) => {
+      history.pushState({}, '', next);
+      await new Promise(resolve => setTimeout(resolve, 200)); // 주소가 먼저 바뀌고 화면은 조금 뒤에 나옴
+      document.querySelector('main').replaceWith(new DOMParser().parseFromString(html, 'text/html').querySelector('main'));
+      await new Promise(resolve => setTimeout(resolve, ms));
+    }, [url, readFixture(`synthetic/${fixture}`), wait]);
+    await show('/i/lists/123', 'new-list-main.html', 400);
+    await page.evaluate(() => history.pushState({}, '', '/i/lists/123/members'));
+    await page.evaluate(() => {
+      document.querySelector('main').innerHTML = '<ul style="height: 108px; position: relative;"><li data-index="0" style="position: absolute; height: 108px; transform: translateY(0px);">' +
+        '<div role="link" tabindex="0" data-navigation-stop data-href="/alice"><span dir="ltr">@alice</span></div></li></ul>';
+    });
+    await expect.poll(() => entryOf(serviceWorker)).toEqual([['Core Members', ['@alice']]]);
+  });
+
+  test('멤버 화면을 쉬지 않고 끝까지 스크롤해도, 지나간 멤버까지 모두 저장함', async ({ context, serviceWorker }) => {
+    const page = await open(context, '/i/lists/123/members', 'new-list-members.html', '#45');
+    await expect.poll(async () => (await entryOf(serviceWorker))[0]?.[1].length).toBeGreaterThan(0);
+    for (let i = 0; i < 24; i++) {
+      await page.evaluate(() => window.scrollBy(0, 220));
+      await page.waitForTimeout(100);
+    }
+    await expect.poll(async () => (await entryOf(serviceWorker))[0][1].length).toBe(45);
   });
 
   test('팔로워 화면(/subscribers)의 사람들은 저장하지 않음', async ({ context, serviceWorker }) => {

@@ -74,7 +74,8 @@
   // X 는 화면을 옮길 때 주소를 먼저 바꾸고, 새 화면이 준비될 때까지(실제 X 에서 0.1~0.4초, 느리면 더) 이전 화면을 그대로 둠.
   // 그 사이에 이전 화면의 사람(다른 리스트의 멤버, 팔로워 등)을 새 주소의 리스트 멤버로 읽지 않도록,
   // 주소가 바뀌는 순간 보이던 사용자 목록을 기억해 둠 (rememberLeftover). 새 화면이 나온 것을 확인하면 null
-  // { handles: 줄(요소) → 핸들, lists: 줄들이 들어 있던 목록(요소), rows: 줄 번호(data-index) → 핸들, until: 이 시각까지만 목록 전체를 이전 것으로 봄 }
+  // { handles: 줄(요소) → 핸들, lists: 줄들이 들어 있던 목록(요소), rows: 줄 번호(data-index) → 핸들, people: 줄들의 핸들,
+  //   until: 이 시각까지는 이전 화면의 것이 하나라도 섞여 있으면 읽지 않음 }
   let leftover = null;
   let navigatedAt = 0;
   // 주소가 바뀌는 순간 화면에서 읽히던 이름 (이전 화면의 제목을 새 리스트의 이름으로 쓰지 않게)
@@ -246,6 +247,7 @@
 
   // 지금 화면에서 수집할 수 있는 멤버를 읽고 이번 방문 누적 목록에 더함.
   // 성공: { success: true, urlInfo, listName, nameReliable, members, atEnd, fullPages }, 실패: { success: false, message: 문구 키 }
+  // members: 지금 보이는 멤버. 멤버 화면(또는 멤버 창)에서는 이번 방문에서 본 멤버 모두
   // nameReliable: 이름을 믿을 만한 곳에서 읽었는지. true 일 때만 저장된 리스트 이름을 이 이름으로 바꿈 (X 에서 이름이 바뀐 경우)
   // atEnd: 지금 보이는 구간이 멤버 목록의 끝인지 (멤버 화면·멤버 창에서만 true 가 될 수 있음)
   // fullPages: 끝으로 보이지만 다음 쪽이 늦게 올 수도 있는지 (shared/list-page.js readNewMemberListWindow)
@@ -256,23 +258,26 @@
     if (!urlInfo) {
       return { success: false, message: 'err.notListPage' };
     }
-    if (Date.now() - navigatedAt < NAVIGATION_SETTLE_MS) return { success: false, message: 'err.noPureMembers' };
+    const isSettling = Date.now() - navigatedAt < NAVIGATION_SETTLE_MS;
     const dialog = getMemberListDialog(document);
 
     // 리스트 메인 화면은 자동 수집 대상이 아니라 아래에서 막히지만, 이름이 가장 확실히 보이는 화면이므로
-    // 막기 전에 이름을 한 번 읽어 세션 캐시를 채워 두고(이후 멤버 화면에서 사용), 저장된 이름도 맞춤
-    if (urlInfo.isMain && !dialog && !isManual && !isPreviousPageName(urlInfo)) {
+    // 막기 전에 이름을 한 번 읽어 세션 캐시를 채워 두고(이후 멤버 화면에서 사용), 저장된 이름도 맞춤.
+    // 주소가 막 바뀌었어도 본문에 이 리스트의 링크가 있으면 새 화면이 나온 것이므로 바로 읽음 (곧바로 [멤버]를 누를 수 있음)
+    if (urlInfo.isMain && !dialog && !isManual &&
+      (isSettling ? isListPageColumn(getPageColumn(document), urlInfo) : !isPreviousPageName(urlInfo))) {
       const mainInfo = {};
       const mainName = getListNameFromPage(document, urlInfo, null, listNameCache, mainInfo);
       if (mainInfo.reliable === true) followListNameOnMainPage(urlInfo.listId, mainName);
     }
+    if (isSettling) return { success: false, message: 'err.noPureMembers' };
 
     const blockReason = getScrapeBlockReason(urlInfo, dialog || document, dialog, isManual);
     if (blockReason) return { success: false, message: blockReason };
 
     // 이름보다 멤버를 먼저 확인: 멤버 창이 뜨기 전에 이름을 읽으면 이전 화면의 제목("내 홈 타임라인" 등)이 이 리스트의 이름으로 세션 캐시에 남음
     const container = getMemberContainer(dialog);
-    const members = hasLeftoverCells(container, dialog) ? [] : extractMembersFromContainer(container, dialog);
+    let members = hasLeftoverCells(container, dialog) ? [] : extractMembersFromContainer(container, dialog);
     if (members.length === 0) {
       return { success: false, message: 'err.noPureMembers' };
     }
@@ -292,6 +297,8 @@
       rememberSeenMembers(urlInfo.listId, listName, nameReliable, members, view, getNonMemberHandles(dialog));
       atEnd = view.atEnd;
       fullPages = view.fullPages === true;
+      // 쉬지 않고 스크롤하면 저장할 때는 이미 지나간 멤버가 있으므로, 이번 방문에서 본 멤버를 모두 돌려줌
+      members = Array.from(seenByList.get(urlInfo.listId).handles.values());
     }
 
     return { success: true, urlInfo, listName, nameReliable, members, atEnd, fullPages };
@@ -328,10 +335,16 @@
     return !!(urlInfo && urlInfo.isMembers);
   }
 
+  // 새 화면에서 리스트의 첫 화면인데 이름을 아직 못 읽었는지 (새 화면의 멤버 화면에는 이름이 없어, 여기서 읽어 두지 못하면 임시 이름이 됨)
+  function isListNameNeeded() {
+    const urlInfo = parseListUrl(location.pathname);
+    return !!(urlInfo && urlInfo.isMain) && isNewLayout(document) && !listNameCache.get('ag_list_name_' + urlInfo.listId);
+  }
+
   function sampleMembersWhileScrolling() {
     const now = Date.now();
     if (now - lastSampleAt < SCROLL_SAMPLE_MS) return;
-    if (!isMembersScreen()) return;
+    if (!isMembersScreen() && !isListNameNeeded()) return;
     lastSampleAt = now;
     collectVisibleMembers(false);
   }
@@ -865,6 +878,7 @@
       handles: mapCellHandles(cells),
       lists: new WeakSet(cells.map(getUserListOf).filter(Boolean)),
       rows: new Map(cells.map(cell => [getRowIndexOf(cell), getHandleFromUserCell(cell)])),
+      people: new Set(cells.map(getHandleFromUserCell)),
       until: fromListScreen ? Date.now() + LEFTOVER_MAX_MS : Infinity
     };
     // 두 화면에 같은 사람이 있어 새 화면인지 알 수 없던 경우에도 결국 읽도록
@@ -874,10 +888,12 @@
   // 이전 화면의 사용자 목록이 아직 남아 있는지.
   // - 기억한 줄(같은 요소, 또는 같은 목록의 같은 번호)의 사람이 바뀌었으면 새 화면이 나온 것
   // - 기억한 목록에 새로 그려진 줄도 이전 화면의 것으로 봄 (이전 화면이 남은 동안 스크롤되면 아래쪽 사람들이 그려짐)
-  // - LEFTOVER_MAX_MS 가 지나면 그때의 줄이 전부 그대로일 때만 이전 화면으로 봄 (연결이 느려 새 화면이 아직 안 나옴)
+  // - LEFTOVER_MAX_MS 가 지나면 그때의 줄이 전부 이전 화면의 것일 때만 이전 화면으로 봄 (연결이 느려 새 화면이 아직 안 나옴).
+  //   기억한 목록에 새로 그려진 줄은, 번호가 있으면(새 화면) 이전 화면의 것(다른 사람으로 바뀐 줄이 없음을 위에서 확인),
+  //   번호가 없으면(예전 화면) 이전 화면에 있던 사람일 때만 이전 화면의 것으로 봄
   function hasLeftoverCells(container, dialog) {
     if (!leftover) return false;
-    const { handles, lists, rows, until } = leftover;
+    const { handles, lists, rows, people, until } = leftover;
     const cells = findCandidateCells(container, dialog);
     const isOldList = cell => lists.has(getUserListOf(cell));
     const isNewPerson = (cell) => {
@@ -891,7 +907,8 @@
       return false;
     }
     if (Date.now() < until) return cells.some(cell => handles.has(cell) || isOldList(cell));
-    return cells.length > 0 && cells.every(cell => handles.has(cell));
+    return cells.length > 0 && cells.every(cell => handles.has(cell) ||
+      (isOldList(cell) && (getRowIndexOf(cell) !== null || people.has(getHandleFromUserCell(cell)))));
   }
 
   // MutationObserver 콜백은 비동기라 "처리 중" 표시로는 자기 변경을 걸러낼 수 없으므로,
@@ -900,7 +917,9 @@
     checkUrlChange(mutations);
     let hasRelevantChange = false;
     let hasRemoval = false;
+    let hasMemberToggle = false;
     for (const mutation of mutations) {
+      if (mutation.type === 'attributes') hasMemberToggle = true;
       for (const node of mutation.addedNodes) {
         if (node.nodeType !== 1 || isOwnInjectedNode(node)) continue;
         hasRelevantChange = true;
@@ -917,8 +936,9 @@
     if (hasRelevantChange) {
       sampleMembersWhileScrolling();
       debouncedProcess();
-    } else if (hasRemoval && isMembersScreen()) {
-      // 멤버 화면에서는 줄이 사라지기만 해도(위쪽 줄 정리, 불러오는 표시 제거) 목록 끝인지 다시 확인
+    } else if ((hasRemoval || hasMemberToggle) && isMembersScreen()) {
+      // 멤버 화면에서는 줄이 사라지기만 해도(위쪽 줄 정리, 불러오는 표시 제거) 목록 끝인지 다시 확인.
+      // 관리 창의 [추가]/[삭제]는 줄을 그대로 두고 버튼의 aria-pressed 와 글자만 바꿈 (서버 응답이 느리면 누르고 한참 뒤에 바뀜)
       debouncedProcess();
     }
   });
@@ -929,13 +949,6 @@
     if (isShutDown || !isMembersScreen()) return;
     sampleMembersWhileScrolling();
     debouncedProcess();
-  }
-
-  // 관리 창의 [추가]/[삭제]는 버튼의 속성과 글자만 바꿔 MutationObserver 가 알 수 없으므로, 누른 뒤 다시 확인
-  function onMemberScreenClick() {
-    if (isShutDown || !isMembersScreen()) return;
-    schedule(debouncedProcess, 500);
-    schedule(debouncedProcess, 2000);
   }
 
   function init() {
@@ -953,8 +966,7 @@
 
     window.addEventListener('popstate', checkUrlChange);
     document.addEventListener('scroll', onMemberListScroll, { capture: true, passive: true });
-    document.addEventListener('click', onMemberScreenClick, { capture: true, passive: true });
-    observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
+    observer.observe(document.body || document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
 
     console.log('[banmo_tag] Content Script Initialized.');
   }
