@@ -933,12 +933,14 @@
         }
       }
     }
+    // 관리 창의 [추가]/[삭제]는 줄을 그대로 두고 버튼의 aria-pressed 와 글자만 바꿈 (서버 응답이 느리면 누르고 한참 뒤에 바뀜).
+    // 뺀 사람의 줄이 곧 사라질 수도 있으므로 바로 읽어 둠
+    if (hasMemberToggle && isMembersScreen()) collectVisibleMembers(false);
     if (hasRelevantChange) {
       sampleMembersWhileScrolling();
       debouncedProcess();
     } else if ((hasRemoval || hasMemberToggle) && isMembersScreen()) {
-      // 멤버 화면에서는 줄이 사라지기만 해도(위쪽 줄 정리, 불러오는 표시 제거) 목록 끝인지 다시 확인.
-      // 관리 창의 [추가]/[삭제]는 줄을 그대로 두고 버튼의 aria-pressed 와 글자만 바꿈 (서버 응답이 느리면 누르고 한참 뒤에 바뀜)
+      // 멤버 화면에서는 줄이 사라지기만 해도(위쪽 줄 정리, 불러오는 표시 제거) 목록 끝인지 다시 확인
       debouncedProcess();
     }
   });

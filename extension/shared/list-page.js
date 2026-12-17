@@ -153,10 +153,11 @@ function isNewMemberDialog(dialog) {
 
 // 본문이 이 리스트의 첫 화면(리스트 트윗이 보이는 화면)인지.
 // 리스트 화면의 머리말에는 그 리스트의 멤버 · 팔로워 화면 링크("64 멤버", "2.6천 팔로워")가 있으므로,
-// 본문에 이 리스트의 그런 링크가 있으면 리스트 화면으로 봄 (트윗 속 링크는 t.co 주소라 섞이지 않음)
+// 본문에 이 리스트의 그런 링크가 있으면 리스트 화면으로 봄 (트윗 속 링크는 다른 화면에도 있을 수 있으므로 보지 않음)
 function isListPageColumn(column, urlInfo) {
   if (!column || !urlInfo || !urlInfo.listId) return false;
   return Array.from(column.querySelectorAll('a[href]')).some((a) => {
+    if (a.closest('article')) return false;
     const info = parseListUrl(a.getAttribute('href'));
     return !!info && info.listId === urlInfo.listId && (info.isMembers || info.isFollowers);
   });
@@ -489,8 +490,12 @@ function readNewMemberListWindow(list) {
   const firstRow = rows[0];
   const rowCount = indexOf(rows[rows.length - 1]) + 1;
   const totalHeight = parseFloat(list.style.height);
-  const isCollapsed = (row, i) => row.childElementCount === 0 && getCellOffsetY(row) !== null &&
-    Math.abs((i + 1 < rows.length ? getCellOffsetY(rows[i + 1]) : totalHeight) - getCellOffsetY(row)) < 2;
+  // 위치를 읽을 수 없으면(null) 자리를 차지하는지 알 수 없으므로 읽지 못한 줄로 봄
+  const isCollapsed = (row, i) => {
+    const top = getCellOffsetY(row);
+    const bottom = i + 1 < rows.length ? getCellOffsetY(rows[i + 1]) : totalHeight;
+    return row.childElementCount === 0 && top !== null && bottom !== null && Math.abs(bottom - top) < 2;
+  };
   const isRead = (row, i) => isCollapsed(row, i) || findUserCells(row).some(getHandleFromUserCell);
   const rowInfo = { read: rows.filter(isRead).map(indexOf), last: rowCount - 1 };
   while (rows.length > 1 && rows[rows.length - 1].childElementCount === 0) rows.pop();

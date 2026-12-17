@@ -163,6 +163,12 @@ describe('화면에서 리스트 이름 읽기 (getMemberListDialog, firstValidC
     assertEqual(isListPageBehindDialog(mainLinkOnly, membersUrl, getMemberListDialog(mainLinkOnly)), false, '리스트 첫 화면 링크만으로는 아님');
 
     assertEqual(isListPageBehindDialog(overList, membersUrl, null), false, '멤버 창이 없으면 false');
+
+    const column = document.createElement('main');
+    column.innerHTML = '<article><a href="/i/lists/123/members">link</a></article>';
+    assertEqual(isListPageColumn(column, membersUrl), false, '트윗 속 링크만으로는 아님');
+    column.innerHTML += '<a href="/i/lists/123/members">3 멤버</a>';
+    assertEqual(isListPageColumn(column, membersUrl), true);
     assertEqual(isListPageBehindDialog(overList, null, getMemberListDialog(overList)), false);
   });
 
@@ -777,6 +783,8 @@ describe('새 X 화면의 리스트 읽기 (2026-12 구조)', () => {
       assertDeepEqual(readAll(userList([rows(0, 0)[0], empty(1), rows(2, 2)[0]], 3 * ROW)).rows, { read: [0, 2], last: 2 });
       assertDeepEqual(readAll(userList([rows(0, 0)[0], empty(1)], ROW)).rows, { read: [0, 1], last: 1 }, '맨 뒤의 높이 없는 빈 줄');
       assertDeepEqual(readAll(userList([rows(0, 0)[0], empty(1)], 2 * ROW)).rows, { read: [0], last: 1 }, '맨 뒤의 자리를 차지하는 빈 줄');
+      const withoutOffset = rows(1, 1)[0].replace(/transform: translateY\([^)]*\);?/, `top: ${ROW}px;`);
+      assertDeepEqual(readAll(userList([empty(0), withoutOffset], 2 * ROW)).rows, { read: [1], last: 1 }, '다음 줄의 위치를 읽을 수 없으면 빈 줄을 읽은 것으로 치지 않음');
     } finally {
       host.remove();
     }

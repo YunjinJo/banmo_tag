@@ -1116,6 +1116,26 @@ test.describe('새 X 화면 (2026-12 구조)', () => {
     await expect.poll(() => entryOf(serviceWorker), { timeout: 10_000 }).toEqual([['Core Members', ['@bob', '@dave_dev']]]);
   });
 
+  test('내 리스트의 멤버 관리 창에서 [삭제]한 사람의 줄이 곧바로 사라져도, 저장된 리스트에서 빠짐', async ({ context, serviceWorker }) => {
+    const page = await open(context, '/i/lists/123/members/suggested', 'new-list-manage.html');
+    await expect.poll(() => entryOf(serviceWorker)).toEqual([['Core Members', ['@alice', '@bob', '@dave_dev']]]);
+    await page.waitForTimeout(1000);
+    await page.evaluate(() => {
+      const list = document.querySelector('#member-rows');
+      const height = list.firstElementChild.offsetHeight;
+      list.querySelector('[data-href="/alice"] button').setAttribute('aria-pressed', 'false');
+      setTimeout(() => {
+        list.querySelector('[data-href="/alice"]').closest('li').remove();
+        Array.from(list.children).forEach((row, i) => {
+          row.dataset.index = i;
+          row.style.transform = `translateY(${i * height}px)`;
+        });
+        list.style.height = `${list.children.length * height}px`;
+      }, 50);
+    });
+    await expect.poll(() => entryOf(serviceWorker), { timeout: 10_000 }).toEqual([['Core Members', ['@bob', '@dave_dev']]]);
+  });
+
   test('내 리스트의 멤버 관리 창: 멤버 탭의 멤버만 저장하고(방금 뺀 사람 제외), 추천됨 탭에서는 저장하지 않음. 이름은 뒤의 리스트 화면에서', async ({ context, serviceWorker }) => {
     const page = await open(context, '/i/lists/123/members/suggested', 'new-list-manage.html');
     const expected = [['Core Members', ['@alice', '@bob', '@dave_dev']]];
